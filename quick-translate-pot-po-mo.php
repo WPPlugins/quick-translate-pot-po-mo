@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Quick Translate POT/PO/MO
  * Description: With this plugin, you can easily generate and edit a plugin’s translation files, and quickly apply the results.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Kasuga
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -85,7 +85,7 @@ function quick_translate_add_admin_menu() {
 /**
  * Enqueues scripts and styles for the admin page.
  *
- * @since 1.0.0
+ * @since 1.1.0
  *
  * @param string $hook The current admin page hook.
  * @return void
@@ -97,14 +97,14 @@ function quick_translate_enqueue_assets( $hook ) {
 
 	wp_enqueue_style(
 		'quick-translate-admin',
-		plugin_dir_url( __FILE__ ) . 'assets/admin.css',
+		plugin_dir_url( __FILE__ ) . 'assets/qtppm-admin.css',
 		array(),
 		'1.0.1'
 	);
 
 	wp_enqueue_script(
 		'quick-translate-admin',
-		plugin_dir_url( __FILE__ ) . 'assets/admin.js',
+		plugin_dir_url( __FILE__ ) . 'assets/qtppm-admin.js',
 		array( 'jquery' ),
 		'1.0.1',
 		true
@@ -1047,14 +1047,15 @@ function my_generate_pot_file( $plugin_slug, $text_domain ) {
 
 	if ( $plugin_file && isset( $plugins[ $plugin_file ] ) ) {
 		$plugin_data = $plugins[ $plugin_file ];
+		
 		if ( ! empty( $plugin_data['Name'] ) ) {
-			$strings[ $plugin_data['Name'] ] = '';
+			$strings[ html_entity_decode( $plugin_data['Name'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ] = '';
 		}
 		if ( ! empty( $plugin_data['Description'] ) ) {
-			$strings[ $plugin_data['Description'] ] = '';
+			$strings[ html_entity_decode( $plugin_data['Description'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ] = '';
 		}
 		if ( ! empty( $plugin_data['Author'] ) ) {
-			$strings[ $plugin_data['Author'] ] = '';
+			$strings[ html_entity_decode( $plugin_data['Author'], ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ] = '';
 		}
 	}
 
@@ -1081,7 +1082,8 @@ function my_generate_pot_file( $plugin_slug, $text_domain ) {
 		);
 
 		foreach ( $matches as $m ) {
-			$msgid             = stripcslashes( $m[2] );
+			$msgid = stripcslashes( $m[2] );			
+			$msgid = html_entity_decode( $msgid, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 			$strings[ $msgid ] = '';
 		}
 	}
@@ -1091,7 +1093,8 @@ function my_generate_pot_file( $plugin_slug, $text_domain ) {
 	}
 
 	$header_string  = 'msgid ""' . "\n" . 'msgstr ""' . "\n";
-	$header_string .= '"Project-Id-Version: ' . esc_attr( $plugin_data['Name'] ) . ' ' . esc_attr( $plugin_data['Version'] ) . '\\n"' . "\n";
+	
+	$header_string .= '"Project-Id-Version: ' . addcslashes( $plugin_data['Name'], '"' ) . ' ' . addcslashes( $plugin_data['Version'], '"' ) . '\\n"' . "\n";
 	$header_string .= '"Report-Msgid-Bugs-To: \\n"' . "\n";
 	$header_string .= '"POT-Creation-Date: ' . gmdate( 'Y-m-d H:i:s+0000' ) . '\\n"' . "\n";
 	$header_string .= '"PO-Revision-Date: \\n"' . "\n";
@@ -1198,6 +1201,15 @@ function my_generate_po_file( $plugin_slug, $text_domain ) {
  * @param string $po_file The path to the PO file.
  * @return array|WP_Error|false
  */
+/**
+ * Parses a PO file into an array of entries.
+ *
+ * @since 1.0.0
+ * @since 1.2.0 Add HTML entity decoding for msgid/msgstr.
+ *
+ * @param string $po_file The path to the PO file.
+ * @return array|WP_Error|false
+ */
 function my_parse_po_file( $po_file ) {
 	if ( ! my_file_exists( $po_file ) ) {
 		return false;
@@ -1208,44 +1220,65 @@ function my_parse_po_file( $po_file ) {
 		return $content;
 	}
 
-	$lines   = preg_split( "/\r\n|\n|\r/", $content );
+	$lines = preg_split( "/\r\n|\n|\r/", $content );
+	
 	$entries = array();
 	$entry   = array();
 	$state   = null;
+	$current_key = null;
 
 	foreach ( $lines as $line ) {
 		$line = trim( $line );
 
 		if ( '' === $line ) {
-			if ( $entry ) {
+			if ( ! empty( $entry ) && isset( $entry['msgid'] ) ) {
+				if ( isset( $entry['msgid'] ) ) {
+					$entry['msgid'] = html_entity_decode( $entry['msgid'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				}
+				if ( isset( $entry['msgstr'] ) ) {
+					$entry['msgstr'] = html_entity_decode( $entry['msgstr'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				}
 				$entries[] = $entry;
-				$entry     = array();
 			}
+			$entry = array();
 			$state = null;
+			$current_key = null;
 			continue;
 		}
-		if ( 0 === strpos( $line, 'msgid "' ) ) {
-			$entry['msgid'] = stripcslashes( trim( substr( $line, 6 ), '"' ) );
 
+		if ( '#' === $line[0] ) {
+			continue;
+		}
+
+		if ( preg_match( '/^msgid\s+"(.*)"$/', $line, $matches ) ) {
+			$entry['msgid'] = stripcslashes( $matches[1] );
+			$current_key = 'msgid';
 			$state = 'msgid';
 			continue;
-		}
-		if ( 0 === strpos( $line, 'msgstr "' ) ) {
-			$entry['msgstr'] = stripcslashes( trim( substr( $line, 7 ), '"' ) );
-
+		} elseif ( preg_match( '/^msgstr\s+"(.*)"$/', $line, $matches ) ) {
+			$entry['msgstr'] = stripcslashes( $matches[1] );
+			$current_key = 'msgstr';
 			$state = 'msgstr';
 			continue;
-		}
-		if ( 'msgid' === $state && preg_match( '/^"(.*)"$/', $line, $m ) ) {
-			$entry['msgid'] .= stripcslashes( $m[1] );
+		} elseif ( preg_match( '/^msgctxt\s+"(.*)"$/', $line, $matches ) ) {
+			$entry['msgctxt'] = stripcslashes( $matches[1] );
+			$current_key = 'msgctxt';
 			continue;
 		}
-		if ( 'msgstr' === $state && preg_match( '/^"(.*)"$/', $line, $m ) ) {
-			$entry['msgstr'] .= stripcslashes( $m[1] );
+		
+		if ( ( 'msgid' === $current_key || 'msgstr' === $current_key || 'msgctxt' === $current_key ) && preg_match( '/^"(.*)"$/', $line, $m ) ) {
+			$entry[ $current_key ] .= stripcslashes( $m[1] );
 			continue;
 		}
 	}
-	if ( $entry ) {
+	
+	if ( ! empty( $entry ) && isset( $entry['msgid'] ) ) {
+		if ( isset( $entry['msgid'] ) ) {
+			$entry['msgid'] = html_entity_decode( $entry['msgid'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		}
+		if ( isset( $entry['msgstr'] ) ) {
+			$entry['msgstr'] = html_entity_decode( $entry['msgstr'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		}
 		$entries[] = $entry;
 	}
 
@@ -1286,8 +1319,11 @@ function my_save_po_file( $po_file, $entries, $pot_file, $plugin_slug ) {
 	}
 
 	$header_string  = 'msgid ""' . "\n" . 'msgstr ""' . "\n";
-	$header_string .= '"Project-Id-Version: ' . esc_attr( $plugin_data['Name'] ) . ' ' . esc_attr( $plugin_data['Version'] ) . '\\n"' . "\n";
-
+	
+	$plugin_name_decoded = html_entity_decode( $plugin_data['Name'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	$plugin_version_decoded = html_entity_decode( $plugin_data['Version'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	
+	$header_string .= '"Project-Id-Version: ' . addcslashes( $plugin_name_decoded, '"' ) . ' ' . addcslashes( $plugin_version_decoded, '"' ) . '\\n"' . "\n";
 	$header_string .= '"Report-Msgid-Bugs-To: \\n"' . "\n";
 	if ( file_exists( $pot_file ) ) {
 		$header_string .= '"POT-Creation-Date: ' . gmdate( 'Y-m-d H:i:s+0000', filemtime( $pot_file ) ) . '\\n"' . "\n";
@@ -1295,8 +1331,11 @@ function my_save_po_file( $po_file, $entries, $pot_file, $plugin_slug ) {
 		$header_string .= '"POT-Creation-Date: NOT FOUND\\n"' . "\n";
 	}
 	$header_string .= '"PO-Revision-Date: ' . gmdate( 'Y-m-d H:i:s+0000' ) . '\\n"' . "\n";
-	$header_string .= '"Last-Translator: ' . wp_get_current_user()->display_name . ' <' . wp_get_current_user()->user_email . '>\n"' . "\n";
 
+	$current_user = wp_get_current_user();
+	$translator_name = addcslashes( $current_user->display_name, '"' );
+
+	$header_string .= '"Last-Translator: ' . $translator_name . ' <' . $current_user->user_email . '>\n"' . "\n";
 	$header_string .= '"Language-Team: \\n"' . "\n";
 	$header_string .= '"Language: ' . str_replace( '_', '-', $locale ) . '\\n"' . "\n";
 	$header_string .= '"MIME-Version: 1.0\\n"' . "\n";

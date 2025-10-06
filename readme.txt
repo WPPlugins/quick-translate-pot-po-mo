@@ -5,25 +5,27 @@ Tags: translation, po, i18n, editor, tool
 Requires at least: 5.0
 Requires PHP: 7.4
 Tested up to: 6.8
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-"Quick Translate POT/PO/MO" is a tool for checking and modifying WordPress plugin translation files.
+"Quick Translate POT/PO/MO" is a tool for generating and modifying WordPress plugin translation files.
 
 == Description ==
 # Quick Translate POT/PO/MO Plugin Manual
 
 ## 1. Introduction
 
-"Quick Translate POT/PO/MO" is a tool for checking and modifying WordPress plugin translation files.
+"Quick Translate POT/PO/MO" is a tool for generating and modifying WordPress plugin translation files.
 It allows you to instantly see the effects of your changes and complete the following tasks directly in your browser.
+
 * **Generate POT files (Translation Template)**: Extract translatable strings from a plugin's source code to create a template file.
 * **Generate and Update PO files (Translation File)**: Create a new PO file for a specific language based on a POT file, or update an existing one.
 * **Edit PO Files**: Directly edit translation strings in an existing PO file.
 * **Generate MO Files (Binary File)**: Automatically create the binary MO file that WordPress uses when you save your PO file edits.
 * **Download POT, PO, and MO Files**: Download each POT, PO, and MO file to your local directory.
 * **Delete MO Files**: Remove unnecessary MO files.
+
 ---
 
 ## 2. How to Use
@@ -58,25 +60,21 @@ It allows you to instantly see the effects of your changes and complete the foll
 ➡ Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the "Save Changes and Generate MO" button.
 
 #### Table Operations
-
 * **msgid (Source String):** Original string (not editable).
 * **msgstr (Translation):** Editable translation string.
 
 #### Download A POT File
-
-Click the **"Download POT"** button to download the current POT file.
+* Click the **"Download POT"** button to download the current POT file.
 
 #### Download A PO File
-
-Click the **"Download PO"** button to download the current PO file.
+* Click the **"Download PO"** button to download the current PO file.
 
 #### Download A MO File
-
-Click the **"Download MO"** button to download the current MO file.
+* Click the **"Download MO"** button to download the current MO file.
 
 #### Deleting an MO File
+* Click the **"Delete MO"** button to remove the current MO file.
 
-Click the **"Delete MO"** button to remove the current MO file.
 ---
 
 == Installation ==
@@ -85,12 +83,15 @@ Click the **"Delete MO"** button to remove the current MO file.
     – Search for "quick translate pot/po/mo" and click 'Install Now'.
     – Click 'Activate' once the installation is complete.
     – Go to the "Tools" -> "Quick Translation Tool (POT/PO/MO)" page to access the features.
+
 2. Manual Installation via FTP:
     – Download the plugin's zip file and extract it.
     – Connect to your server via FTP and navigate to the "wp-content/plugins/" directory.
     – Upload the extracted "quick-translate-pot-po-mo" folder to this directory.
     – Go to 'Plugins' in your WordPress dashboard and activate the plugin.
     – Go to the "Tools" -> "Quick Translation Tool (POT/PO/MO)" page to access the features.
+
+---
 
 == Frequently Asked Questions ==
 1. What is this plugin?
@@ -111,12 +112,14 @@ However, once a change is saved, you will need to manually edit the file to corr
 The generated and edited files are saved in your plugin's languages folder, in the format [textdomain]-[locale].po and [textdomain]-[locale].mo.
 
 == Screenshots ==
-1. Plugin Tools Screen
-2. Editing Screen
+1. Plugin settings screen
+2. Button display in an actual blog post
 
 == Changelog ==
+= 1.1.1 =
+* Fixed bugs related to special characters.
+
 = 1.1.0 =
-* Official Public Release
 * Moved JS and CSS into external files.
 * Added the ability to download MO files.
 * Made minor fixes.
