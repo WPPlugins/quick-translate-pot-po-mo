@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 1.1.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-01 10:34:18+0000\n"
-"PO-Revision-Date: 2025-10-01 10:35:27+0000\n"
+"POT-Creation-Date: 2025-10-16 03:05:57+0000\n"
+"PO-Revision-Date: 2025-10-16 03:10:54+0000\n"
 "Last-Translator: Kasuga\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -16,23 +16,233 @@ msgstr ""
 msgid "Quick Translate POT/PO/MO"
 msgstr "Quick Translate POT/PO/MO"
 
-msgid "With this plugin, you can easily generate and edit a plugin’s translation files, and quickly apply the results."
-msgstr "このプラグインを使えば、プラグインの翻訳ファイルを簡単に生成・編集し、その結果を素早く反映できます。"
+msgid "With this plugin, you can easily generate and edit a plugin’s translation files, quickly apply the results, and even automatically translate them using Google Translate or DeepL."
+msgstr "このプラグインを使うと、プラグインの翻訳ファイルを簡単に生成・編集でき、結果をすばやく適用できます。さらに、Google Translate や DeepL を使って自動翻訳することもできます。"
 
 msgid "Kasuga"
 msgstr "Kasuga"
 
+msgid "Auto Translator Tool"
+msgstr "自動翻訳ツール"
+
+msgid "Auto Translator"
+msgstr "自動翻訳"
+
+msgid "PO Auto Fill (Auto Translation Tool)"
+msgstr "PO Auto Fill（自動翻訳ツール）"
+
+msgid "This tool automatically translates untranslated strings in PO files using the Google or DeepL API."
+msgstr "このツールは、Google または DeepL API を使用して、PO ファイル内の未翻訳文字列を自動的に翻訳します。"
+
+msgid "* To use this feature, you need to register for the Google API or DeepL API and obtain an API key."
+msgstr "※この機能を利用するには、Google API または DeepL API に登録し、API キーを取得する必要があります。"
+
+msgid "Target Plugin:"
+msgstr "対象プラグイン:"
+
+msgid "Select a Plugin"
+msgstr "プラグインの選択"
+
+msgid "The PO file corresponding to the <strong><code>%s</code></strong> locale will be used."
+msgstr "対応するPOファイルは<strong><code>%s</code></strong>ロケールが使用されます。"
+
+msgid "Select Translation API:"
+msgstr "翻訳APIを選択:"
+
+msgid "Google API Key:"
+msgstr "Google APIキー:"
+
+msgid "Save Key"
+msgstr "保存キー"
+
+msgid "DeepL API Key:"
+msgstr "DeepL APIキー:"
+
+msgid "Translation Preview"
+msgstr "翻訳プレビュー"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Back to \"Quick Translate POT/PO/MO\""
+msgstr "「Quick Translate POT/PO/MO」に戻る"
+
+msgid "Press the Preview button to translate untranslated strings and display the results."
+msgstr "プレビューボタンを押すと、翻訳されていない文字列が翻訳され、結果が表示されます。"
+
+msgid "Insufficient permissions."
+msgstr "権限が不十分です。"
+
+msgid "Invalid API service specified."
+msgstr "無効なAPIサービスが指定されました。"
+
+msgid "API key cannot be empty."
+msgstr "APIキーを入力して下さい。"
+
+msgid "API key saved."
+msgstr "APIキーが保存されました。"
+
+msgid "Plugin is not selected."
+msgstr "プラグインが選択されていません。"
+
+msgid "API key is not entered."
+msgstr "APIキーが入力されていません。"
+
+msgid "PO file not found. Expected paths: %s"
+msgstr "POファイルが見つかりません。想定されるパス: %s"
+
+msgid "Failed to read PO file."
+msgstr "POファイルの読み取りに失敗しました。"
+
+msgid "No untranslated strings found."
+msgstr "翻訳済み"
+
+msgid "API communication error: "
+msgstr "API通信エラー: "
+
+msgid "msgid (Source String)"
+msgstr "msgid (原文)"
+
+msgid "msgstr (Translation)"
+msgstr "msgstr (翻訳)"
+
+msgid "Translation preview completed."
+msgstr "翻訳プレビューが完了しました。"
+
+msgid "Invalid file path."
+msgstr "ファイルパスが無効です。"
+
+msgid "Invalid file path: Must be within wp-content."
+msgstr "無効なファイルパス: wp-content内にある必要があります。"
+
+msgid "Invalid file path: Security check failed."
+msgstr "無効なファイルパス: セキュリティチェックに失敗しました。"
+
+msgid "PO file does not exist or is not readable."
+msgstr "POファイルが存在しないか、読み取り不可です。"
+
+msgid "PO file is not writable. Check file permissions."
+msgstr "POファイルは書き込み不可です。ファイルの権限を確認してください。"
+
+msgid "Failed to write to PO file."
+msgstr "POファイルへの書き込みに失敗しました。"
+
+msgid "%s string translated and saved to PO file."
+msgstr "%s文字列が翻訳され、POファイルに保存されました。"
+
+msgid "Service, key, or target strings are missing."
+msgstr "サービス、キー、またはターゲット文字列がありません。"
+
+msgid "HTTP %1$s: %2$s"
+msgstr "HTTP %1$s : %2$s"
+
+msgid "Unknown HTTP error"
+msgstr "不明なHTTPエラー"
+
+msgid "Google API Error"
+msgstr "Google API エラー"
+
+msgid "Failed to parse Google API response"
+msgstr "Google API レスポンスの解析に失敗しました"
+
+msgid "No response body"
+msgstr "応答本文なし"
+
+msgid "DeepL API Error: %s"
+msgstr "DeepL API エラー: %s"
+
+msgid "Failed to parse DeepL API response"
+msgstr "DeepL API レスポンスの解析に失敗しました"
+
+msgid "Unsupported translation service"
+msgstr "サポートされていない翻訳サービス"
+
+msgid "Saving API key..."
+msgstr "APIキーを保存しています..."
+
+msgid "API key saved successfully."
+msgstr "APIキーが正常に保存されました。"
+
+msgid "Failed to save API key."
+msgstr "APIキーの保存に失敗しました。"
+
+msgid "Failed to retrieve operation result."
+msgstr "操作結果を取得できませんでした。"
+
+msgid "Failed to communicate with the server."
+msgstr "サーバーとの通信に失敗しました。"
+
+msgid "Fetching untranslated strings and calling API..."
+msgstr "翻訳されていない文字列を取得して APIを呼び出しています..."
+
+msgid "Preview failed:"
+msgstr "プレビューに失敗しました:"
+
+msgid "API key is not set."
+msgstr "APIキーが設定されていません。"
+
+msgid "No plugin selected."
+msgstr "プラグインが選択されていません。"
+
+msgid "Selected API"
+msgstr "選択されたAPI"
+
+msgid "Please save the key for %s."
+msgstr "%sのキーを保存してください。"
+
+msgid "Translating..."
+msgstr "翻訳中..."
+
+msgid "Translation completed."
+msgstr "翻訳が完了しました。"
+
+msgid "string(s) are ready to be saved."
+msgstr "文字列を保存する準備ができました。"
+
+msgid "No new strings were found for translation."
+msgstr "翻訳用の新しい文字列は見つかりませんでした。"
+
+msgid "Translation process failed."
+msgstr "翻訳プロセスに失敗しました。"
+
+msgid "Server Response"
+msgstr "サーバー応答"
+
+msgid "No response from the server."
+msgstr "サーバーからの応答がありません。"
+
+msgid "Saving to PO file..."
+msgstr "POファイルに保存しています..."
+
+msgid "Save successful!"
+msgstr "保存しました。"
+
+msgid "Save failed:"
+msgstr "保存に失敗しました:"
+
+msgid "The untranslated parts of the PO file (<code>%s</code>) will be overwritten."
+msgstr "POファイルの未翻訳部分（ <code>%s</code> ）は上書きされます。"
+
+msgid "This action cannot be undone. Are you sure you want to proceed?"
+msgstr "この操作は元に戻せません。続行してもよろしいですか?"
+
+msgid "Save process completed."
+msgstr "保存処理が完了しました。"
+
+msgid "Processing..."
+msgstr "処理中..."
+
+msgid "Yes, Overwrite and Save"
+msgstr "はい、上書きして保存します。"
+
+msgid "Close"
+msgstr "閉じる"
+
 msgid "Tools"
 msgstr "ツール"
 
-msgid "Quick Translation Tool (plugin's POT/PO/MO Generator & Editor)"
-msgstr "プラグイン翻訳ファイルツール(POT/PO/MOファイルの生成・編集ツール)"
-
-msgid "Quick Translation Tool (POT/PO/MO)"
-msgstr "Quick Translation Tool (POT/PO/MO)"
-
-msgid "Please select a plugin."
-msgstr "プラグインを選択してください。"
+msgid "Quick Translate POT/PO/MO (plugin's POT/PO/MO Generator & Editor)"
+msgstr "Quick Translate POT/PO/MO (POT/PO/MOファイルの生成と編集)"
 
 msgid "Loading..."
 msgstr "読み込み中…"
@@ -77,7 +287,7 @@ msgid "Generating files..."
 msgstr "ファイルを生成しています…"
 
 msgid "No internationalization functions (like __(), _e(), etc.) were found in the plugin. POT/PO files cannot be created."
-msgstr "プラグイン内に国際化関数（__()、_e()など）が見つかりませんでした。POT/PO ファイルを作成できません。"
+msgstr "プラグイン内に国際化関数（__()、_e()など）が見つかりませんでした。POT/POファイルを作成できません。"
 
 msgid "Are you sure you want to delete the MO file? This action cannot be undone."
 msgstr "MOファイルを削除してもよろしいですか？この操作は元に戻せません。"
@@ -97,32 +307,29 @@ msgstr "POファイルが見つかりません。先にPOファイルを生成�
 msgid "Are you sure you want to delete this translation entry? This will be permanently removed when you save."
 msgstr "この翻訳エントリを削除してもよろしいですか？保存すると完全に削除されます。"
 
-msgid "POT file not found. Please generate it first."
-msgstr "POTファイルが見つかりません。まず生成してください。"
+msgid "POT file not found."
+msgstr "POTファイルが見つかりません。"
 
-msgid "PO file not found. Please generate it first."
-msgstr "POファイルが見つかりません。まず生成してください。"
+msgid "PO file not found."
+msgstr "POファイルが見つかりません。"
 
-msgid "MO file not found. Please generate it first."
-msgstr "MOファイルが見つかりません。まず生成してください。"
+msgid "MO file not found."
+msgstr "MOファイルが見つかりません。"
+
+msgid "You are about to move to \"PO Auto Fill\". Continue?"
+msgstr "「PO Auto Fill」へ移動します。続行しますか？"
 
 msgid "Plugin not found."
 msgstr "プラグインが見つかりません。"
 
-msgid "* The following operations will be performed on the languages folder located inside the currently selected plugin."
-msgstr "* 以下の操作は、選択中のプラグイン内にあるlanguagesフォルダを対象に行われます。"
+msgid "* For the <strong><code>%s</code></strong> locale, the POT, PO, and MO files will be used. The following operations will be performed on the <em>languages</em> folder inside the currently selected plugin."
+msgstr "<strong><code>%s</code></strong> ロケールでのPOT、PO、MOファイルが使用されます。 <br>以下の操作は、現在選択されているプラグイン内の <em>languages</em>フォルダーに対して実行されます。"
 
 msgid "1. Generate POT file"
 msgstr "1. POTファイルの生成"
 
 msgid "Generates the latest POT file based on the selected plugin’s source code."
 msgstr "選択したプラグインのソースコードをもとに、最新のPOTファイルを生成します。"
-
-msgid "Target Plugin:"
-msgstr "対象プラグイン"
-
-msgid "Select"
-msgstr "選択"
 
 msgid "Generate POT"
 msgstr "POTの生成"
@@ -142,14 +349,14 @@ msgstr "POを生成/更新"
 msgid "Download PO"
 msgstr "POをダウンロード"
 
+msgid "Go to \"PO Auto Fill\" (Auto Translation Tool)"
+msgstr "\"PO Auto Fill\" (自動翻訳ツール)へ移動"
+
 msgid "3. Edit PO file & Generate MO file"
 msgstr "3. POファイルを編集してMOファイルを生成"
 
 msgid "Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the \"Save Changes and Generate MO\" button. The MO file is a binary file that WordPress uses to actually display translations."
 msgstr "エディターでの変更は、「変更を保存してMOファイルを生成」ボタンをクリックしたときにのみPOファイルへ保存され、同時にMOファイルが生成されます。MOファイルは、WordPressが実際に翻訳を表示する際に使用するバイナリファイルです。"
-
-msgid "Select a Plugin"
-msgstr "プラグインの選択"
 
 msgid "Load PO"
 msgstr "POの読み込み"
@@ -169,23 +376,11 @@ msgstr "はい"
 msgid "No"
 msgstr "いいえ"
 
-msgid "Close"
-msgstr "閉じる"
-
 msgid "You do not have permission. Please log in as an administrator."
 msgstr "権限がありません。管理者としてログインしてください。"
 
 msgid "Failed to parse PO file."
 msgstr "POファイルの解析に失敗しました。"
-
-msgid "msgid (Source String)"
-msgstr "msgid (原文)"
-
-msgid "msgstr (Translation)"
-msgstr "msgstr (翻訳)"
-
-msgid "PO file not found."
-msgstr "POファイルが見つかりません。"
 
 msgid "WP_Filesystem could not be initialized. Please check your file permissions or credentials."
 msgstr "WP_Filesystem を初期化できませんでした。ファイルのパーミッションまたは認証情報を確認してください。"
@@ -198,4 +393,7 @@ msgstr "ディレクトリの作成に失敗しました。ファイルのパー
 
 msgid "Failed to delete file. Please check file permissions."
 msgstr "ファイルの削除に失敗しました。ファイルのパーミッションを確認してください。"
+
+msgid "POT file not found. Please generate it first."
+msgstr "POTファイルが見つかりません。まず生成してください。"
 

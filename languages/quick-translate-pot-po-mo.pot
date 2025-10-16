@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 1.1.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.0.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-01 10:34:18+0000\n"
+"POT-Creation-Date: 2025-10-16 03:05:57+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -16,22 +16,232 @@ msgstr ""
 msgid "Quick Translate POT/PO/MO"
 msgstr ""
 
-msgid "With this plugin, you can easily generate and edit a plugin’s translation files, and quickly apply the results."
+msgid "With this plugin, you can easily generate and edit a plugin’s translation files, quickly apply the results, and even automatically translate them using Google Translate or DeepL."
 msgstr ""
 
 msgid "Kasuga"
 msgstr ""
 
+msgid "Auto Translator Tool"
+msgstr ""
+
+msgid "Auto Translator"
+msgstr ""
+
+msgid "PO Auto Fill (Auto Translation Tool)"
+msgstr ""
+
+msgid "This tool automatically translates untranslated strings in PO files using the Google or DeepL API."
+msgstr ""
+
+msgid "* To use this feature, you need to register for the Google API or DeepL API and obtain an API key."
+msgstr ""
+
+msgid "Target Plugin:"
+msgstr ""
+
+msgid "Select a Plugin"
+msgstr ""
+
+msgid "The PO file corresponding to the <strong><code>%s</code></strong> locale will be used."
+msgstr ""
+
+msgid "Select Translation API:"
+msgstr ""
+
+msgid "Google API Key:"
+msgstr ""
+
+msgid "Save Key"
+msgstr ""
+
+msgid "DeepL API Key:"
+msgstr ""
+
+msgid "Translation Preview"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Back to \"Quick Translate POT/PO/MO\""
+msgstr ""
+
+msgid "Press the Preview button to translate untranslated strings and display the results."
+msgstr ""
+
+msgid "Insufficient permissions."
+msgstr ""
+
+msgid "Invalid API service specified."
+msgstr ""
+
+msgid "API key cannot be empty."
+msgstr ""
+
+msgid "API key saved."
+msgstr ""
+
+msgid "Plugin is not selected."
+msgstr ""
+
+msgid "API key is not entered."
+msgstr ""
+
+msgid "PO file not found. Expected paths: %s"
+msgstr ""
+
+msgid "Failed to read PO file."
+msgstr ""
+
+msgid "No untranslated strings found."
+msgstr ""
+
+msgid "API communication error: "
+msgstr ""
+
+msgid "msgid (Source String)"
+msgstr ""
+
+msgid "msgstr (Translation)"
+msgstr ""
+
+msgid "Translation preview completed."
+msgstr ""
+
+msgid "Invalid file path."
+msgstr ""
+
+msgid "Invalid file path: Must be within wp-content."
+msgstr ""
+
+msgid "Invalid file path: Security check failed."
+msgstr ""
+
+msgid "PO file does not exist or is not readable."
+msgstr ""
+
+msgid "PO file is not writable. Check file permissions."
+msgstr ""
+
+msgid "Failed to write to PO file."
+msgstr ""
+
+msgid "%s string translated and saved to PO file."
+msgstr ""
+
+msgid "Service, key, or target strings are missing."
+msgstr ""
+
+msgid "HTTP %1$s: %2$s"
+msgstr ""
+
+msgid "Unknown HTTP error"
+msgstr ""
+
+msgid "Google API Error"
+msgstr ""
+
+msgid "Failed to parse Google API response"
+msgstr ""
+
+msgid "No response body"
+msgstr ""
+
+msgid "DeepL API Error: %s"
+msgstr ""
+
+msgid "Failed to parse DeepL API response"
+msgstr ""
+
+msgid "Unsupported translation service"
+msgstr ""
+
+msgid "Saving API key..."
+msgstr ""
+
+msgid "API key saved successfully."
+msgstr ""
+
+msgid "Failed to save API key."
+msgstr ""
+
+msgid "Failed to retrieve operation result."
+msgstr ""
+
+msgid "Failed to communicate with the server."
+msgstr ""
+
+msgid "Fetching untranslated strings and calling API..."
+msgstr ""
+
+msgid "Preview failed:"
+msgstr ""
+
+msgid "API key is not set."
+msgstr ""
+
+msgid "No plugin selected."
+msgstr ""
+
+msgid "Selected API"
+msgstr ""
+
+msgid "Please save the key for %s."
+msgstr ""
+
+msgid "Translating..."
+msgstr ""
+
+msgid "Translation completed."
+msgstr ""
+
+msgid "string(s) are ready to be saved."
+msgstr ""
+
+msgid "No new strings were found for translation."
+msgstr ""
+
+msgid "Translation process failed."
+msgstr ""
+
+msgid "Server Response"
+msgstr ""
+
+msgid "No response from the server."
+msgstr ""
+
+msgid "Saving to PO file..."
+msgstr ""
+
+msgid "Save successful!"
+msgstr ""
+
+msgid "Save failed:"
+msgstr ""
+
+msgid "The untranslated parts of the PO file (<code>%s</code>) will be overwritten."
+msgstr ""
+
+msgid "This action cannot be undone. Are you sure you want to proceed?"
+msgstr ""
+
+msgid "Save process completed."
+msgstr ""
+
+msgid "Processing..."
+msgstr ""
+
+msgid "Yes, Overwrite and Save"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
 msgid "Tools"
 msgstr ""
 
-msgid "Quick Translation Tool (plugin's POT/PO/MO Generator & Editor)"
-msgstr ""
-
-msgid "Quick Translation Tool (POT/PO/MO)"
-msgstr ""
-
-msgid "Please select a plugin."
+msgid "Quick Translate POT/PO/MO (plugin's POT/PO/MO Generator & Editor)"
 msgstr ""
 
 msgid "Loading..."
@@ -97,31 +307,28 @@ msgstr ""
 msgid "Are you sure you want to delete this translation entry? This will be permanently removed when you save."
 msgstr ""
 
-msgid "POT file not found. Please generate it first."
+msgid "POT file not found."
 msgstr ""
 
-msgid "PO file not found. Please generate it first."
+msgid "PO file not found."
 msgstr ""
 
-msgid "MO file not found. Please generate it first."
+msgid "MO file not found."
+msgstr ""
+
+msgid "You are about to move to \"PO Auto Fill\". Continue?"
 msgstr ""
 
 msgid "Plugin not found."
 msgstr ""
 
-msgid "* The following operations will be performed on the languages folder located inside the currently selected plugin."
+msgid "* For the <strong><code>%s</code></strong> locale, the POT, PO, and MO files will be used. The following operations will be performed on the <em>languages</em> folder inside the currently selected plugin."
 msgstr ""
 
 msgid "1. Generate POT file"
 msgstr ""
 
 msgid "Generates the latest POT file based on the selected plugin’s source code."
-msgstr ""
-
-msgid "Target Plugin:"
-msgstr ""
-
-msgid "Select"
 msgstr ""
 
 msgid "Generate POT"
@@ -142,13 +349,13 @@ msgstr ""
 msgid "Download PO"
 msgstr ""
 
+msgid "Go to \"PO Auto Fill\" (Auto Translation Tool)"
+msgstr ""
+
 msgid "3. Edit PO file & Generate MO file"
 msgstr ""
 
 msgid "Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the \"Save Changes and Generate MO\" button. The MO file is a binary file that WordPress uses to actually display translations."
-msgstr ""
-
-msgid "Select a Plugin"
 msgstr ""
 
 msgid "Load PO"
@@ -169,22 +376,10 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-msgid "Close"
-msgstr ""
-
 msgid "You do not have permission. Please log in as an administrator."
 msgstr ""
 
 msgid "Failed to parse PO file."
-msgstr ""
-
-msgid "msgid (Source String)"
-msgstr ""
-
-msgid "msgstr (Translation)"
-msgstr ""
-
-msgid "PO file not found."
 msgstr ""
 
 msgid "WP_Filesystem could not be initialized. Please check your file permissions or credentials."
@@ -197,5 +392,8 @@ msgid "Failed to create the directory. Please check file permissions."
 msgstr ""
 
 msgid "Failed to delete file. Please check file permissions."
+msgstr ""
+
+msgid "POT file not found. Please generate it first."
 msgstr ""
 

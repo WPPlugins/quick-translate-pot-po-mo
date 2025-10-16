@@ -307,4 +307,15 @@
 		});
 	});
 
+	$('#mmpt-link-btn').on('click', function(e) {
+		e.preventDefault();
+		showModal(
+			QuickTranslate.i18n.confirm_auto_fill,
+			true,
+			function() {
+				window.location.href = QuickTranslate.admin_url_auto_translator;
+			}
+		);
+	});
+
 })(jQuery);
