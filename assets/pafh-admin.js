@@ -33,6 +33,12 @@ jQuery(document).ready(function($) {
 			.on('click', function() {
 				modal.hide();
 			});
+
+		modal.off('click').on('click', function(e) {
+			if ($(e.target).is('#auto-translator-modal')) {
+				modal.hide();
+			}
+		});
 	}
 
 	// -----------------------------------------------------------

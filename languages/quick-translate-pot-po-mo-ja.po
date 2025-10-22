@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 2.0.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-16 03:05:57+0000\n"
-"PO-Revision-Date: 2025-10-16 03:10:54+0000\n"
+"POT-Creation-Date: 2025-10-22 02:13:30+0000\n"
+"PO-Revision-Date: 2025-10-22 02:13:59+0000\n"
 "Last-Translator: Kasuga\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -32,7 +32,7 @@ msgid "PO Auto Fill (Auto Translation Tool)"
 msgstr "PO Auto Fill（自動翻訳ツール）"
 
 msgid "This tool automatically translates untranslated strings in PO files using the Google or DeepL API."
-msgstr "このツールは、Google または DeepL API を使用して、PO ファイル内の未翻訳文字列を自動的に翻訳します。"
+msgstr "このツールは、Google または DeepL API を使用して、POファイル内の未翻訳文字列を自動的に翻訳します。"
 
 msgid "* To use this feature, you need to register for the Google API or DeepL API and obtain an API key."
 msgstr "※この機能を利用するには、Google API または DeepL API に登録し、API キーを取得する必要があります。"
@@ -127,8 +127,8 @@ msgstr "POファイルは書き込み不可です。ファイルの権限を確�
 msgid "Failed to write to PO file."
 msgstr "POファイルへの書き込みに失敗しました。"
 
-msgid "%s string translated and saved to PO file."
-msgstr "%s文字列が翻訳され、POファイルに保存されました。"
+msgid "%s string(s) translated and saved to PO file."
+msgstr "%s 文字列が翻訳され、PO ファイルに保存されました。"
 
 msgid "Service, key, or target strings are missing."
 msgstr "サービス、キー、またはターゲット文字列がありません。"
@@ -188,7 +188,7 @@ msgid "Selected API"
 msgstr "選択されたAPI"
 
 msgid "Please save the key for %s."
-msgstr "%sのキーを保存してください。"
+msgstr "%s のキーを保存してください。"
 
 msgid "Translating..."
 msgstr "翻訳中..."
@@ -221,7 +221,7 @@ msgid "Save failed:"
 msgstr "保存に失敗しました:"
 
 msgid "The untranslated parts of the PO file (<code>%s</code>) will be overwritten."
-msgstr "POファイルの未翻訳部分（ <code>%s</code> ）は上書きされます。"
+msgstr "POファイルの未翻訳部分( <code>%s</code> )は上書きされます。"
 
 msgid "This action cannot be undone. Are you sure you want to proceed?"
 msgstr "この操作は元に戻せません。続行してもよろしいですか?"
@@ -287,7 +287,7 @@ msgid "Generating files..."
 msgstr "ファイルを生成しています…"
 
 msgid "No internationalization functions (like __(), _e(), etc.) were found in the plugin. POT/PO files cannot be created."
-msgstr "プラグイン内に国際化関数（__()、_e()など）が見つかりませんでした。POT/POファイルを作成できません。"
+msgstr "プラグイン内に国際化関数(__()、_e()など)が見つかりませんでした。POT/POファイルを作成できません。"
 
 msgid "Are you sure you want to delete the MO file? This action cannot be undone."
 msgstr "MOファイルを削除してもよろしいですか？この操作は元に戻せません。"
@@ -341,7 +341,7 @@ msgid "2. Generate / Update PO file from POT"
 msgstr "2. POTファイルからPOファイルを生成/更新"
 
 msgid "When updating a PO file, the existing translations (msgstr) corresponding to the strings (msgid) in the POT file are preserved in the updated PO file."
-msgstr "POファイルを更新する際、POTファイルの文字列（msgid）に対応する既存の翻訳（msgstr）は、更新後のPOファイルに保持されます。"
+msgstr "POファイルを更新する際、POTファイルの文字列(msgid)に対応する既存の翻訳(msgstr)は、更新後のPOファイルに保持されます。"
 
 msgid "Generate / Update PO"
 msgstr "POを生成/更新"
@@ -381,6 +381,9 @@ msgstr "権限がありません。管理者としてログインしてくださ
 
 msgid "Failed to parse PO file."
 msgstr "POファイルの解析に失敗しました。"
+
+msgid "This plural form is not used by your current language settings (nplurals: %d)."
+msgstr "この複数形は現在の言語設定(nplurals: %d )では使用されません。"
 
 msgid "WP_Filesystem could not be initialized. Please check your file permissions or credentials."
 msgstr "WP_Filesystem を初期化できませんでした。ファイルのパーミッションまたは認証情報を確認してください。"

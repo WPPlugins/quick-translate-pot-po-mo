@@ -39,3 +39,30 @@
 #mmpt-link-btn {
 	margin-left: 30px;
 }
+
+.mmpt-table-title {
+	font-size: 15px;
+	font-weight: 600;
+	border-bottom: 2px solid #555;
+	padding: 8px 6px;
+	text-align: left;
+	background-color: #f0f0f0;
+	width:40%;
+	margin-bottom: 10px;
+}
+
+.mmpt-table-body-block td {
+	padding-top: 0px;
+	padding-bottom: 0px;
+}
+
+.mmpt-textarea {
+	width: 100%;
+}
+
+.mmpt-disabled-plural-field {
+	background-color: #f7f7f7;
+	border: 1px dashed #ccc;
+	color: #888;
+	cursor: help;
+}

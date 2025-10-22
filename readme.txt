@@ -5,7 +5,7 @@ Tags: translation, po, i18n, editor, tool
 Requires at least: 5.0
 Requires PHP: 7.4
 Tested up to: 6.8
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -133,6 +133,10 @@ The generated and edited files are saved in your plugin's languages folder, in t
 3. The Automatic Translation Tool Screen
 
 == Changelog ==
+= 2.1.0 =
+* Added support for plural forms in translations.
+* Made minor fixes.
+
 = 2.0.0 =
 * Added the auto translatable tool using Google API or DeepL API.
 * Made minor fixes.

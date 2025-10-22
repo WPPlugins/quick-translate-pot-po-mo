@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 2.0.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-16 03:05:57+0000\n"
+"POT-Creation-Date: 2025-10-22 02:13:30+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -127,7 +127,7 @@ msgstr ""
 msgid "Failed to write to PO file."
 msgstr ""
 
-msgid "%s string translated and saved to PO file."
+msgid "%s string(s) translated and saved to PO file."
 msgstr ""
 
 msgid "Service, key, or target strings are missing."
@@ -380,6 +380,9 @@ msgid "You do not have permission. Please log in as an administrator."
 msgstr ""
 
 msgid "Failed to parse PO file."
+msgstr ""
+
+msgid "This plural form is not used by your current language settings (nplurals: %d)."
 msgstr ""
 
 msgid "WP_Filesystem could not be initialized. Please check your file permissions or credentials."
