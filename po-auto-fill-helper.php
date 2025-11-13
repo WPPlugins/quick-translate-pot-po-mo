@@ -328,8 +328,8 @@ function auto_translator_ajax_preview() {
 
 	foreach ( $translated_pairs as $original => $translation ) {
 		$preview_html .= '<tr>';
-		$preview_html .= '<td class="original-string" style="white-space: pre-wrap;">' . esc_html( $original ) . '</td>';
-		$preview_html .= '<td class="translated-string" style="white-space: pre-wrap;" data-original="' . esc_attr( $original ) . '">' . esc_html( $translation ) . '</td>';
+		$preview_html .= '<td class="original-string" style="white-space: pre-wrap;">' . esc_html( str_replace( "\n", '\n', $original ) ) . '</td>';
+		$preview_html .= '<td class="translated-string" style="white-space: pre-wrap;" data-original="' . esc_attr( str_replace( "\n", '\n', $original ) ) . '">' . esc_html( str_replace( "\n", '\\n', $translation ) ) . '</td>';
 		$preview_html .= '</tr>';
 	}
 
@@ -453,12 +453,14 @@ function auto_translator_ajax_save() {
 						$count++;
 					}
 
+					$translation = str_replace( "\n", '\\n', $translation );
+
 					if ( $is_plural ) {
-						$line = 'msgstr[' . $index . '] "' . addcslashes( $translation, '\\"' ) . '"';
+						$line = 'msgstr[' . $index . '] "' . str_replace( '"', '\"', $translation ) . '"';
 						$index++;
 
 					} else {
-						$line = 'msgstr "' . addcslashes( $translation, '\\"' ) . '"';
+						$line = 'msgstr "' . str_replace( '"', '\"', $translation ) . '"';
 					}
 
 					return $line;
