@@ -1,11 +1,11 @@
 === Quick Translate POT/PO/MO ===
 Contributors: Kasuga16
-Donate Link:
+Donate link: https://www.paypal.me/kasuga16
 Tags: translation, po, i18n, editor, tool
 Requires at least: 5.0
 Requires PHP: 7.4
-Tested up to: 6.8
-Stable tag: 2.1.1
+Tested up to: 6.9
+Stable tag: 2.1.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -98,14 +98,14 @@ It allows you to instantly see the effects of your changes and complete the foll
     – In your WordPress dashboard, go to 'Plugins' → 'Add New'.
     – Search for "quick translate pot/po/mo" and click 'Install Now'.
     – Click 'Activate' once the installation is complete.
-    – Go to the "Tools" -> "Quick Translation Tool (POT/PO/MO)" page to access the features.
+    – Go to the "Tools" -> "Quick Translate (POT/PO/MO)" page to access the features.
 
 2. Manual Installation via FTP:
     – Download the plugin's zip file and extract it.
     – Connect to your server via FTP and navigate to the "wp-content/plugins/" directory.
     – Upload the extracted "quick-translate-pot-po-mo" folder to this directory.
     – Go to 'Plugins' in your WordPress dashboard and activate the plugin.
-    – Go to the "Tools" -> "Quick Translation Tool (POT/PO/MO)" page to access the features.
+    – Go to the "Tools" -> "Quick Translate (POT/PO/MO)" page to access the features.
 
 ---
 
@@ -128,11 +128,14 @@ However, once a change is saved, you will need to manually edit the file to corr
 The generated and edited files are saved in your plugin's languages folder, in the format [textdomain]-[locale].po and [textdomain]-[locale].mo.
 
 == Screenshots ==
-1. Plugin settings screen
-2. Button display in an actual blog post
+1. The plugin’s screen
+2. The plugin’s screen for editing PO files
 3. The Automatic Translation Tool Screen
 
 == Changelog ==
+= 2.1.2 =
+* Fixed bugs related to special characters.
+
 = 2.1.1 =
 * Fixed bugs related to special characters.
 * Made minor fixes.

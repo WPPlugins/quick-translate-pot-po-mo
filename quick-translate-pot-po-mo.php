@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Quick Translate POT/PO/MO
  * Description: With this plugin, you can easily generate and edit a plugin’s translation files, quickly apply the results, and even automatically translate them using Google Translate or DeepL.
- * Version: 2.1.1
+ * Version: 2.1.2
  * Author: Kasuga
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -1267,10 +1267,10 @@ function my_generate_pot_file( $plugin_slug, $text_domain ) {
 		$msgid        = $data['msgid'];
 		$msgid_plural = $data['msgid_plural'];
 
-		$pot_content .= 'msgid "' . addcslashes( $msgid, '"' ) . "\"\n";
+		$pot_content .= 'msgid "' . preg_replace( '/(?<!\\\\)"/', '\\"', $msgid ) . "\"\n";
 
 		if ( $msgid_plural ) {
-			$pot_content .= 'msgid_plural "' . addcslashes( $msgid_plural, '"' ) . "\"\n";
+			$pot_content .= 'msgid_plural "' . preg_replace( '/(?<!\\\\)"/', '\\"', $msgid_plural ) . "\"\n";
 			$pot_content .= "msgstr[0] \"\"\n";
 			$pot_content .= "msgstr[1] \"\"\n\n";
 
