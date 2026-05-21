@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 2.1.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.2.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-22 02:13:30+0000\n"
-"PO-Revision-Date: \n"
+"POT-Creation-Date: 2026-04-07 03:41:40+0000\n"
+"PO-Revision-Date: 2026-04-07 03:41:40+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: \n"
@@ -16,7 +16,7 @@ msgstr ""
 msgid "Quick Translate POT/PO/MO"
 msgstr ""
 
-msgid "With this plugin, you can easily generate and edit a plugin’s translation files, quickly apply the results, and even automatically translate them using Google Translate or DeepL."
+msgid "Easily generate, edit, and apply a plugin's translation files."
 msgstr ""
 
 msgid "Kasuga"
@@ -319,16 +319,13 @@ msgstr ""
 msgid "You are about to move to \"PO Auto Fill\". Continue?"
 msgstr ""
 
-msgid "Plugin not found."
-msgstr ""
-
 msgid "* For the <strong><code>%s</code></strong> locale, the POT, PO, and MO files will be used. The following operations will be performed on the <em>languages</em> folder inside the currently selected plugin."
 msgstr ""
 
 msgid "1. Generate POT file"
 msgstr ""
 
-msgid "Generates the latest POT file based on the selected plugin’s source code."
+msgid "Generates the latest POT file based on the selected plugin\'s source code."
 msgstr ""
 
 msgid "Generate POT"
@@ -340,7 +337,7 @@ msgstr ""
 msgid "2. Generate / Update PO file from POT"
 msgstr ""
 
-msgid "When updating a PO file, the existing translations (msgstr) corresponding to the strings (msgid) in the POT file are preserved in the updated PO file."
+msgid "Existing translations matching the POT file strings are preserved."
 msgstr ""
 
 msgid "Generate / Update PO"
@@ -355,7 +352,7 @@ msgstr ""
 msgid "3. Edit PO file & Generate MO file"
 msgstr ""
 
-msgid "Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the \"Save Changes and Generate MO\" button. The MO file is a binary file that WordPress uses to actually display translations."
+msgid "Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the \"Save Changes and Generate MO\" button."
 msgstr ""
 
 msgid "Load PO"
@@ -376,9 +373,6 @@ msgstr ""
 msgid "No"
 msgstr ""
 
-msgid "You do not have permission. Please log in as an administrator."
-msgstr ""
-
 msgid "Failed to parse PO file."
 msgstr ""
 
@@ -395,6 +389,9 @@ msgid "Failed to create the directory. Please check file permissions."
 msgstr ""
 
 msgid "Failed to delete file. Please check file permissions."
+msgstr ""
+
+msgid "Plugin not found."
 msgstr ""
 
 msgid "POT file not found. Please generate it first."

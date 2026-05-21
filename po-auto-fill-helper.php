@@ -42,16 +42,7 @@ function auto_translator_settings_init() {
 }
 add_action( 'admin_init', 'auto_translator_settings_init' );
 
-/**
- * Initialize WordPress Filesystem for file read/write operations.
- */
-function auto_translator_init_filesystem() {
-	global $wp_filesystem;
-	if ( ! $wp_filesystem || ! is_a( $wp_filesystem, 'WP_Filesystem_Base' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		WP_Filesystem();
-	}
-}
+// Filesystem initialization is handled by my_init_filesystem() defined in the main plugin file.
 
 /**
  * Displays the main settings page.
@@ -83,7 +74,8 @@ function auto_translator_settings_page() {
 								$installed_plugins = get_plugins();
 								// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plugin_basename is safe, plugin name is escaped.
 								foreach ( $installed_plugins as $path => $plugin ) {
-									echo '<option value="' . esc_attr( $path ) . '">' . esc_html( $plugin['Name'] ) . '</option>';
+									$folder = explode( '/', $path )[0];
+						echo '<option value="' . esc_attr( $folder ) . '">' . esc_html( $plugin['Name'] ) . '</option>';
 								}
 							}
 							?>
@@ -209,44 +201,31 @@ function auto_translator_ajax_preview() {
 		}
 	}
 
-	$plugin_file_full = WP_PLUGIN_DIR . '/' . $plugin_path;
-	$text_domain      = basename( dirname( $plugin_path ) );
-
-	if ( function_exists( 'get_plugin_data' ) ) {
-
-		if ( file_exists( $plugin_file_full ) && is_readable( $plugin_file_full ) ) {
-			$maybe = get_plugin_data( $plugin_file_full, false, false );
-
-			if ( is_array( $maybe ) && ! empty( $maybe['TextDomain'] ) ) {
-				$text_domain = $maybe['TextDomain'];
-			}
-		} else {
-			$maybe = array();
-		}
+	// Resolve plugin slug and text domain using the shared helper.
+	$plugin_slug = explode( '/', $plugin_path )[0];
+	$plugin_info = my_get_plugin_info( $plugin_slug );
+	if ( is_wp_error( $plugin_info ) ) {
+		wp_send_json_error( array( 'message' => esc_html( $plugin_info->get_error_message() ) ) );
 	}
+	$text_domain = $plugin_info['text_domain'];
 
-	$po_file = WP_PLUGIN_DIR . '/' . dirname( $plugin_path ) . '/languages/' . $text_domain . '-' . $locale . '.po';
-	if ( ! file_exists( $po_file ) ) {
+	$po_file = $plugin_info['path'] . '/languages/' . $text_domain . '-' . $locale . '.po';
+	if ( ! my_file_exists( $po_file ) ) {
 		$message = sprintf(
-			// translators: %s: List of expected PO file paths.
+			// translators: %s: Expected PO file path.
 			__( 'PO file not found. Expected paths: %s', 'quick-translate-pot-po-mo' ),
 			esc_html( $po_file )
 		);
 		wp_send_json_error( array( 'message' => $message ) );
 	}
 
-	auto_translator_init_filesystem();
-	global $wp_filesystem;
-	if ( $wp_filesystem->exists( $po_file ) && $wp_filesystem->is_readable( $po_file ) ) {
-		$po_content = $wp_filesystem->get_contents( $po_file );
-
-		if ( false === $po_content || '' === $po_content ) {
-			wp_send_json_error(
-				array(
-					'message' => __( 'Failed to read PO file.', 'quick-translate-pot-po-mo' ),
-				)
-			);
-		}
+	$po_content = my_read_file_contents( $po_file );
+	if ( is_wp_error( $po_content ) || '' === $po_content ) {
+		wp_send_json_error(
+			array(
+				'message' => __( 'Failed to read PO file.', 'quick-translate-pot-po-mo' ),
+			)
+		);
 	}
 
 	preg_match_all(
@@ -378,12 +357,13 @@ function auto_translator_ajax_save() {
 		wp_send_json_error( array( 'message' => __( 'Invalid file path: Security check failed.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
-	if ( ! file_exists( $resolved_path ) || ! is_readable( $resolved_path ) ) {
+	if ( ! my_file_exists( $resolved_path ) ) {
 		wp_send_json_error( array( 'message' => __( 'PO file does not exist or is not readable.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
-	auto_translator_init_filesystem();
+	my_init_filesystem();
 	global $wp_filesystem;
+
 	if ( ! $wp_filesystem->is_writable( $resolved_path ) ) {
 		wp_send_json_error(
 			array(
@@ -392,8 +372,6 @@ function auto_translator_ajax_save() {
 		);
 	}
 
-	auto_translator_init_filesystem();
-	global $wp_filesystem;
 	$po_content = $wp_filesystem->get_contents( $resolved_path );
 	if ( false === $po_content || '' === $po_content ) {
 		wp_send_json_error(
@@ -413,10 +391,10 @@ function auto_translator_ajax_save() {
 
 	$pattern = '/
 		(
-			(?:^[#][^\n]*\n)*                                   # コメント行（任意）
+			(?:^[#][^\n]*\n)*                                   # Comment (Optional)
 			msgid\s+(?:"(?:[^"\\\\]|\\\\.)*"(?:\s*"\s*)*)       # msgid
 			(?:\nmsgid_plural\s+(?:"(?:[^"\\\\]|\\\\.)*"(?:\s*"\s*)*))? # plural
-			(?:\nmsgstr(?:\[\d+\])?\s+"")+                      # 空msgstr群
+			(?:\nmsgstr(?:\[\d+\])?\s+"")+                      # Empty msgstr entries
 		)
 	/mx';
 
@@ -472,8 +450,6 @@ function auto_translator_ajax_save() {
 		}
 	}
 
-	auto_translator_init_filesystem();
-	global $wp_filesystem;
 	if ( ! $wp_filesystem->put_contents( $resolved_path, $new_po_content, FS_CHMOD_FILE ) ) {
 		wp_send_json_error(
 			array(
@@ -629,7 +605,7 @@ function auto_translator_call_api( $service, $key, $strings, $target, $is_free =
 
 			foreach ( $json['data']['translations'] as $idx => $translation_data ) {
 				$original        = $original_keys[ $idx ];
-				$translated_text = html_entity_decode( $translation_data['translatedText'], ENT_QUOTES | ENT_XML1, 'UTF-8' );
+				$translated_text = html_entity_decode( $translation_data['translatedText'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 				$translated_text = str_replace( array( '<x>', '</x>' ), '', $translated_text );
 				$translated_text = str_replace( '#-QUOTE-&', '\"', $translated_text );
 
@@ -691,7 +667,7 @@ function auto_translator_call_api( $service, $key, $strings, $target, $is_free =
 			foreach ( $json['translations'] as $idx => $translation_data ) {
 
 				$original        = $original_keys[ $idx ];
-				$translated_text = $translation_data['text'];
+				$translated_text = html_entity_decode( $translation_data['text'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 				$translated_text = str_replace( array( '<x>', '</x>' ), '', $translated_text );
 				$translated_text = str_replace( '#-QUOTE-&', '\"', $translated_text );
 

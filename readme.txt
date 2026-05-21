@@ -4,8 +4,8 @@ Donate link: https://www.paypal.me/kasuga16
 Tags: translation, po, i18n, editor, tool
 Requires at least: 5.0
 Requires PHP: 7.4
-Tested up to: 6.9
-Stable tag: 2.1.2
+Tested up to: 7.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -133,6 +133,10 @@ The generated and edited files are saved in your plugin's languages folder, in t
 3. The Automatic Translation Tool Screen
 
 == Changelog ==
+= 2.2.0 =
+* Optimized internal logic by centralizing helper functions.
+* Fixed critical issues with HTML entity decoding and MO file generation.
+
 = 2.1.2 =
 * Fixed bugs related to special characters.
 

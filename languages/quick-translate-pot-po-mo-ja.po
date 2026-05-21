@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 2.1.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.2.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-10-22 02:13:30+0000\n"
-"PO-Revision-Date: 2025-10-22 02:13:59+0000\n"
+"POT-Creation-Date: 2026-04-07 03:41:40+0000\n"
+"PO-Revision-Date: 2026-04-07 03:42:43+0000\n"
 "Last-Translator: Kasuga\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -16,8 +16,8 @@ msgstr ""
 msgid "Quick Translate POT/PO/MO"
 msgstr "Quick Translate POT/PO/MO"
 
-msgid "With this plugin, you can easily generate and edit a plugin’s translation files, quickly apply the results, and even automatically translate them using Google Translate or DeepL."
-msgstr "このプラグインを使うと、プラグインの翻訳ファイルを簡単に生成・編集でき、結果をすばやく適用できます。さらに、Google Translate や DeepL を使って自動翻訳することもできます。"
+msgid "Easily generate, edit, and apply a plugin's translation files."
+msgstr "プラグインの翻訳ファイルを簡単に生成・編集・反映できます。"
 
 msgid "Kasuga"
 msgstr "Kasuga"
@@ -319,17 +319,14 @@ msgstr "MOファイルが見つかりません。"
 msgid "You are about to move to \"PO Auto Fill\". Continue?"
 msgstr "「PO Auto Fill」へ移動します。続行しますか？"
 
-msgid "Plugin not found."
-msgstr "プラグインが見つかりません。"
-
 msgid "* For the <strong><code>%s</code></strong> locale, the POT, PO, and MO files will be used. The following operations will be performed on the <em>languages</em> folder inside the currently selected plugin."
 msgstr "<strong><code>%s</code></strong> ロケールでのPOT、PO、MOファイルが使用されます。 <br>以下の操作は、現在選択されているプラグイン内の <em>languages</em>フォルダーに対して実行されます。"
 
 msgid "1. Generate POT file"
 msgstr "1. POTファイルの生成"
 
-msgid "Generates the latest POT file based on the selected plugin’s source code."
-msgstr "選択したプラグインのソースコードをもとに、最新のPOTファイルを生成します。"
+msgid "Generates the latest POT file based on the selected plugin\'s source code."
+msgstr "選択したプラグインから最新のPOTファイルを生成します。"
 
 msgid "Generate POT"
 msgstr "POTの生成"
@@ -340,8 +337,8 @@ msgstr "POTをダウンロード"
 msgid "2. Generate / Update PO file from POT"
 msgstr "2. POTファイルからPOファイルを生成/更新"
 
-msgid "When updating a PO file, the existing translations (msgstr) corresponding to the strings (msgid) in the POT file are preserved in the updated PO file."
-msgstr "POファイルを更新する際、POTファイルの文字列(msgid)に対応する既存の翻訳(msgstr)は、更新後のPOファイルに保持されます。"
+msgid "Existing translations matching the POT file strings are preserved."
+msgstr "POTファイルにある文字列に対応する既存の翻訳は引き継がれます。"
 
 msgid "Generate / Update PO"
 msgstr "POを生成/更新"
@@ -355,8 +352,8 @@ msgstr "\"PO Auto Fill\" (自動翻訳ツール)へ移動"
 msgid "3. Edit PO file & Generate MO file"
 msgstr "3. POファイルを編集してMOファイルを生成"
 
-msgid "Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the \"Save Changes and Generate MO\" button. The MO file is a binary file that WordPress uses to actually display translations."
-msgstr "エディターでの変更は、「変更を保存してMOファイルを生成」ボタンをクリックしたときにのみPOファイルへ保存され、同時にMOファイルが生成されます。MOファイルは、WordPressが実際に翻訳を表示する際に使用するバイナリファイルです。"
+msgid "Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the \"Save Changes and Generate MO\" button."
+msgstr "「変更を保存してMOを生成」ボタンを押したときのみ、PO ファイルへの保存と MO ファイルの生成が同時に行われます。"
 
 msgid "Load PO"
 msgstr "POの読み込み"
@@ -376,9 +373,6 @@ msgstr "はい"
 msgid "No"
 msgstr "いいえ"
 
-msgid "You do not have permission. Please log in as an administrator."
-msgstr "権限がありません。管理者としてログインしてください。"
-
 msgid "Failed to parse PO file."
 msgstr "POファイルの解析に失敗しました。"
 
@@ -396,6 +390,9 @@ msgstr "ディレクトリの作成に失敗しました。ファイルのパー
 
 msgid "Failed to delete file. Please check file permissions."
 msgstr "ファイルの削除に失敗しました。ファイルのパーミッションを確認してください。"
+
+msgid "Plugin not found."
+msgstr "プラグインが見つかりません。"
 
 msgid "POT file not found. Please generate it first."
 msgstr "POTファイルが見つかりません。まず生成してください。"

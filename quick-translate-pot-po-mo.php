@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Quick Translate POT/PO/MO
- * Description: With this plugin, you can easily generate and edit a plugin’s translation files, quickly apply the results, and even automatically translate them using Google Translate or DeepL.
- * Version: 2.1.2
+ * Description: Easily generate, edit, and apply a plugin's translation files.
+ * Version: 2.2.0
  * Author: Kasuga
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -17,6 +17,53 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// ---------------------------------------------------------------------------
+// Hooks
+// ---------------------------------------------------------------------------
+
+$plugin_basename = plugin_basename( __FILE__ );
+add_filter( "plugin_action_links_{$plugin_basename}", 'quick_translate_add_action_links' );
+
+add_action( 'admin_menu',            'quick_translate_add_admin_menu' );
+add_action( 'admin_enqueue_scripts', 'quick_translate_enqueue_assets' );
+
+add_action( 'wp_ajax_mmpt_check_i18n',     'mmpt_check_i18n_callback' );
+add_action( 'wp_ajax_mmpt_check_pot_file', 'mmpt_check_pot_file_callback' );
+add_action( 'wp_ajax_mmpt_check_po_file',  'mmpt_check_po_file_callback' );
+add_action( 'wp_ajax_mmpt_check_mo_file',  'mmpt_check_mo_file_callback' );
+add_action( 'wp_ajax_mmpt_generate_pot',   'mmpt_generate_pot_callback' );
+add_action( 'wp_ajax_mmpt_generate_po',    'mmpt_generate_po_callback' );
+add_action( 'wp_ajax_mmpt_load_po',        'mmpt_load_po_callback' );
+add_action( 'wp_ajax_mmpt_save_po',        'mmpt_save_po_callback' );
+add_action( 'wp_ajax_mmpt_delete_mo_file', 'mmpt_delete_mo_file_callback' );
+add_action( 'wp_ajax_mmpt_download_pot',   'mmpt_download_pot_callback' );
+add_action( 'wp_ajax_mmpt_download_po',    'mmpt_download_po_callback' );
+add_action( 'wp_ajax_mmpt_download_mo',    'mmpt_download_mo_callback' );
+
+register_uninstall_hook( __FILE__, 'quick_translate_uninstall' );
+
+// ---------------------------------------------------------------------------
+// Uninstall
+// ---------------------------------------------------------------------------
+
+/**
+ * Deletes plugin-related options from the database on uninstall.
+ *
+ * Previously named po_auto_full_helper_uninstall(); centralised here
+ * since this plugin owns all three options.
+ *
+ * @return void
+ */
+function quick_translate_uninstall() {
+	delete_option( 'auto_translator_api_service' );
+	delete_option( 'auto_translator_google_key' );
+	delete_option( 'auto_translator_deepl_key' );
+}
+
+// ---------------------------------------------------------------------------
+// Admin menu / assets
+// ---------------------------------------------------------------------------
+
 /**
  * Adds 'Tools' link to the plugin action links.
  *
@@ -26,56 +73,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array
  */
 function quick_translate_add_action_links( $links ) {
-
 	$settings_link = '<a href="' . esc_url( admin_url( 'tools.php?page=quick-translate-tools' ) ) . '">' . esc_html__( 'Tools', 'quick-translate-pot-po-mo' ) . '</a>';
 	array_unshift( $links, $settings_link );
-
 	return $links;
 }
-$plugin_basename = plugin_basename( __FILE__ );
-add_filter( "plugin_action_links_{$plugin_basename}", 'quick_translate_add_action_links' );
 
 /**
  * Adds a new page to the admin menu under "Tools".
- *
- * @since 1.0.0
- */
-add_action( 'admin_menu', 'quick_translate_add_admin_menu' );
-
-/**
- * Enqueues scripts and styles for the admin page.
- *
- * @since 1.0.0
- *
- * @param string $hook The current admin page hook.
- */
-add_action( 'admin_enqueue_scripts', 'quick_translate_enqueue_assets' );
-
-/**
- * Handles all AJAX actions for the plugin.
- */
-add_action( 'wp_ajax_mmpt_check_i18n', 'mmpt_check_i18n_callback' );
-add_action( 'wp_ajax_mmpt_check_pot_file', 'mmpt_check_pot_file_callback' );
-add_action( 'wp_ajax_mmpt_check_po_file', 'mmpt_check_po_file_callback' );
-add_action( 'wp_ajax_mmpt_check_mo_file', 'mmpt_check_mo_file_callback' );
-add_action( 'wp_ajax_mmpt_generate_pot', 'mmpt_generate_pot_callback' );
-add_action( 'wp_ajax_mmpt_generate_po', 'mmpt_generate_po_callback' );
-add_action( 'wp_ajax_mmpt_load_po', 'mmpt_load_po_callback' );
-add_action( 'wp_ajax_mmpt_save_po', 'mmpt_save_po_callback' );
-add_action( 'wp_ajax_mmpt_delete_mo_file', 'mmpt_delete_mo_file_callback' );
-add_action( 'wp_ajax_mmpt_download_pot', 'mmpt_download_pot_callback' );
-add_action( 'wp_ajax_mmpt_download_po', 'mmpt_download_po_callback' );
-add_action( 'wp_ajax_mmpt_download_mo', 'mmpt_download_mo_callback' );
-
-/**
- * Adds a new page to the admin menu.
  *
  * @since 1.0.0
  *
  * @return void
  */
 function quick_translate_add_admin_menu() {
-
 	add_management_page(
 		esc_html__( "Quick Translate POT/PO/MO (plugin's POT/PO/MO Generator & Editor)", 'quick-translate-pot-po-mo' ),
 		esc_html__( 'Quick Translate POT/PO/MO', 'quick-translate-pot-po-mo' ),
@@ -94,25 +104,12 @@ function quick_translate_add_admin_menu() {
  * @return void
  */
 function quick_translate_enqueue_assets( $hook ) {
-
 	if ( 'tools_page_quick-translate-tools' !== $hook ) {
 		return;
 	}
 
-	wp_enqueue_style(
-		'quick-translate-admin',
-		plugin_dir_url( __FILE__ ) . 'assets/qtppm-admin.css',
-		array(),
-		'1.0.1'
-	);
-
-	wp_enqueue_script(
-		'quick-translate-admin',
-		plugin_dir_url( __FILE__ ) . 'assets/qtppm-admin.js',
-		array( 'jquery' ),
-		'1.0.1',
-		true
-	);
+	wp_enqueue_style( 'quick-translate-admin', plugin_dir_url( __FILE__ ) . 'assets/qtppm-admin.css', array(), '1.0.1' );
+	wp_enqueue_script( 'quick-translate-admin', plugin_dir_url( __FILE__ ) . 'assets/qtppm-admin.js', array( 'jquery' ), '1.0.1', true );
 
 	wp_localize_script(
 		'quick-translate-admin',
@@ -153,35 +150,9 @@ function quick_translate_enqueue_assets( $hook ) {
 	);
 }
 
-/**
- * Get plugin information by slug.
- *
- * @since 1.0.0
- *
- * @param string $plugin_slug The slug of the plugin.
- * @return array|WP_Error
- */
-function my_get_plugin_info( $plugin_slug ) {
-
-	if ( ! function_exists( 'get_plugins' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-
-	$plugins = get_plugins();
-
-	foreach ( $plugins as $plugin_file => $data ) {
-		$folder = explode( '/', $plugin_file )[0];
-
-		if ( $folder === $plugin_slug ) {
-			return array(
-				'path'        => WP_PLUGIN_DIR . '/' . $folder,
-				'text_domain' => isset( $data['TextDomain'] ) ? $data['TextDomain'] : $folder,
-			);
-		}
-	}
-
-	return new WP_Error( 'plugin_not_found', esc_html__( 'Plugin not found.', 'quick-translate-pot-po-mo' ) );
-}
+// ---------------------------------------------------------------------------
+// Page rendering
+// ---------------------------------------------------------------------------
 
 /**
  * Creates the options for the plugin select dropdown.
@@ -191,23 +162,14 @@ function my_get_plugin_info( $plugin_slug ) {
  * @return void
  */
 function quick_translate_plugin_select_options() {
+	$seen = array();
 
-	if ( ! function_exists( 'get_plugins' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-
-	$plugins = get_plugins();
-	$seen    = array();
-
-	foreach ( $plugins as $file => $data ) {
+	foreach ( quick_translate_get_plugins() as $file => $data ) {
 		$folder = explode( '/', $file )[0];
-
 		if ( isset( $seen[ $folder ] ) ) {
 			continue;
 		}
-
 		$seen[ $folder ] = true;
-
 		?>
 		<option value="<?php echo esc_attr( $folder ); ?>"><?php echo esc_html( $data['Name'] ); ?> (<?php echo esc_html( $folder ); ?>)</option>
 		<?php
@@ -222,13 +184,11 @@ function quick_translate_plugin_select_options() {
  * @return void
  */
 function quick_translate_page() {
-
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
 	}
 
 	$locale = get_locale();
-
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
@@ -236,13 +196,15 @@ function quick_translate_page() {
 		<p>
 			<?php
 			// translators: %s: The locale code (e.g. ja_JP).
-				$message = __( '* For the <strong><code>%s</code></strong> locale, the POT, PO, and MO files will be used. The following operations will be performed on the <em>languages</em> folder inside the currently selected plugin.', 'quick-translate-pot-po-mo' );
-				printf( wp_kses_post( $message ), esc_html( $locale ) );
+			printf(
+				wp_kses_post( __( '* For the <strong><code>%s</code></strong> locale, the POT, PO, and MO files will be used. The following operations will be performed on the <em>languages</em> folder inside the currently selected plugin.', 'quick-translate-pot-po-mo' ) ),
+				esc_html( $locale )
+			);
 			?>
 		</p>
 
 		<h2><?php esc_html_e( '1. Generate POT file', 'quick-translate-pot-po-mo' ); ?></h2>
-		<p><?php esc_html_e( 'Generates the latest POT file based on the selected plugin’s source code.', 'quick-translate-pot-po-mo' ); ?></p>
+		<p><?php esc_html_e( 'Generates the latest POT file based on the selected plugin\'s source code.', 'quick-translate-pot-po-mo' ); ?></p>
 		<form id="generate-pot-form">
 			<p>
 				<?php esc_html_e( 'Target Plugin:', 'quick-translate-pot-po-mo' ); ?>
@@ -252,19 +214,15 @@ function quick_translate_page() {
 				</select>
 			</p>
 			<p>
-				<button type="button" class="button button-primary" id="mmpt-generate-pot-btn">
-					<?php esc_html_e( 'Generate POT', 'quick-translate-pot-po-mo' ); ?>
-				</button>
-				<button type="button" class="button button-secondary" id="mmpt-download-pot-btn">
-					<?php esc_html_e( 'Download POT', 'quick-translate-pot-po-mo' ); ?>
-				</button>
+				<button type="button" class="button button-primary" id="mmpt-generate-pot-btn"><?php esc_html_e( 'Generate POT', 'quick-translate-pot-po-mo' ); ?></button>
+				<button type="button" class="button button-secondary" id="mmpt-download-pot-btn"><?php esc_html_e( 'Download POT', 'quick-translate-pot-po-mo' ); ?></button>
 			</p>
 		</form>
 
 		<hr>
 
 		<h2><?php esc_html_e( '2. Generate / Update PO file from POT', 'quick-translate-pot-po-mo' ); ?></h2>
-		<p><?php esc_html_e( 'When updating a PO file, the existing translations (msgstr) corresponding to the strings (msgid) in the POT file are preserved in the updated PO file.', 'quick-translate-pot-po-mo' ); ?></p>
+		<p><?php esc_html_e( 'Existing translations matching the POT file strings are preserved.', 'quick-translate-pot-po-mo' ); ?></p>
 		<form id="generate-po-form">
 			<p>
 				<?php esc_html_e( 'Target Plugin:', 'quick-translate-pot-po-mo' ); ?>
@@ -274,37 +232,24 @@ function quick_translate_page() {
 				</select>
 			</p>
 			<p>
-				<button type="button" class="button button-primary" id="mmpt-generate-po-btn">
-					<?php esc_html_e( 'Generate / Update PO', 'quick-translate-pot-po-mo' ); ?>
-				</button>
-				<button type="button" class="button button-secondary" id="mmpt-download-po-btn">
-					<?php esc_html_e( 'Download PO', 'quick-translate-pot-po-mo' ); ?>
-				</button>
-				<button type="button" class="button button-primary button-small" id="mmpt-link-btn">
-					<?php esc_html_e( 'Go to "PO Auto Fill" (Auto Translation Tool)', 'quick-translate-pot-po-mo' ); ?>
-				</button>
+				<button type="button" class="button button-primary" id="mmpt-generate-po-btn"><?php esc_html_e( 'Generate / Update PO', 'quick-translate-pot-po-mo' ); ?></button>
+				<button type="button" class="button button-secondary" id="mmpt-download-po-btn"><?php esc_html_e( 'Download PO', 'quick-translate-pot-po-mo' ); ?></button>
+				<button type="button" class="button button-primary button-small" id="mmpt-link-btn"><?php esc_html_e( 'Go to "PO Auto Fill" (Auto Translation Tool)', 'quick-translate-pot-po-mo' ); ?></button>
 			</p>
 		</form>
 
 		<hr>
 
 		<h2><?php esc_html_e( '3. Edit PO file & Generate MO file', 'quick-translate-pot-po-mo' ); ?></h2>
-		<?php
-		$text = __( 'Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the "Save Changes and Generate MO" button. The MO file is a binary file that WordPress uses to actually display translations.', 'quick-translate-pot-po-mo' );
-		echo '<p>' . esc_html( $text ) . '</p>';
-		?>
+		<p><?php esc_html_e( 'Changes in the editor are saved to the PO file and the MO file is generated simultaneously only when you click the "Save Changes and Generate MO" button.', 'quick-translate-pot-po-mo' ); ?></p>
 		<p>
 			<select name="plugin_select" id="mmpt-select-plugin" class="regular-text">
 				<option value="">-- <?php esc_html_e( 'Select a Plugin', 'quick-translate-pot-po-mo' ); ?> --</option>
 				<?php quick_translate_plugin_select_options(); ?>
 			</select>
 			<button id="mmpt-load-po" class="button button-primary"><?php esc_html_e( 'Load PO', 'quick-translate-pot-po-mo' ); ?></button>
-			<button type="button" id="mmpt-delete-mo-btn" class="button button-secondary" style="margin-left: 10px;">
-				<?php esc_html_e( 'Delete MO', 'quick-translate-pot-po-mo' ); ?>
-			</button>
-			<button type="button" class="button button-secondary" id="mmpt-download-mo-btn">
-				<?php esc_html_e( 'Download MO', 'quick-translate-pot-po-mo' ); ?>
-			</button>
+			<button type="button" id="mmpt-delete-mo-btn" class="button button-secondary" style="margin-left: 10px;"><?php esc_html_e( 'Delete MO', 'quick-translate-pot-po-mo' ); ?></button>
+			<button type="button" class="button button-secondary" id="mmpt-download-mo-btn"><?php esc_html_e( 'Download MO', 'quick-translate-pot-po-mo' ); ?></button>
 		</p>
 		<div id="mmpt-po-editor" style="display:none; margin-top:20px;">
 			<form id="mmpt-save-po-form">
@@ -312,9 +257,7 @@ function quick_translate_page() {
 				<input type="hidden" name="plugin_slug" id="mmpt-plugin-slug" value="">
 				<div id="mmpt-po-table-wrap"></div>
 				<p style="display: flex; gap: 10px;">
-					<button type="submit" class="button button-primary">
-						<?php esc_html_e( 'Save Changes and Generate MO', 'quick-translate-pot-po-mo' ); ?>
-					</button>
+					<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Changes and Generate MO', 'quick-translate-pot-po-mo' ); ?></button>
 				</p>
 			</form>
 		</div>
@@ -323,17 +266,11 @@ function quick_translate_page() {
 				<span class="mmpt-close-button">&times;</span>
 				<p id="mmpt-modal-message"></p>
 				<div id="mmpt-modal-actions" style="display:none; text-align:right; margin-top:10px;">
-					<button id="mmpt-modal-confirm" class="button button-primary">
-						<?php esc_html_e( 'Yes', 'quick-translate-pot-po-mo' ); ?>
-					</button>
-					<button id="mmpt-modal-cancel" class="button">
-						<?php esc_html_e( 'No', 'quick-translate-pot-po-mo' ); ?>
-					</button>
+					<button id="mmpt-modal-confirm" class="button button-primary"><?php esc_html_e( 'Yes', 'quick-translate-pot-po-mo' ); ?></button>
+					<button id="mmpt-modal-cancel" class="button"><?php esc_html_e( 'No', 'quick-translate-pot-po-mo' ); ?></button>
 				</div>
 				<div id="mmpt-modal-close-actions" style="display:none; text-align:right; margin-top:10px;">
-					<button id="mmpt-modal-close-btn" class="button">
-						<?php esc_html_e( 'Close', 'quick-translate-pot-po-mo' ); ?>
-					</button>
+					<button id="mmpt-modal-close-btn" class="button"><?php esc_html_e( 'Close', 'quick-translate-pot-po-mo' ); ?></button>
 				</div>
 			</div>
 		</div>
@@ -341,15 +278,19 @@ function quick_translate_page() {
 	<?php
 }
 
-/**
- * Checks if a plugin has internationalization functions.
- *
- * @since 1.0.0
- *
- * @return void
- */
-function mmpt_check_i18n_callback() {
+// ---------------------------------------------------------------------------
+// AJAX helpers
+// ---------------------------------------------------------------------------
 
+/**
+ * Shared AJAX guard: verifies capability + nonce, then returns the plugin slug.
+ *
+ * Eliminates the six-fold duplication of the same three checks across every
+ * AJAX callback.  Calls wp_send_json_error() and exits on any failure.
+ *
+ * @return string Sanitized plugin slug from $_POST.
+ */
+function mmpt_verify_ajax_request() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_send_json_error( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
 	}
@@ -363,30 +304,81 @@ function mmpt_check_i18n_callback() {
 		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
 	}
 
+	return $plugin_slug;
+}
+
+/**
+ * Shared download guard: verifies capability + nonce, then returns the plugin slug.
+ *
+ * @return string Sanitized plugin slug from $_GET.
+ */
+function mmpt_verify_download_request() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
+	}
+
+	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
+		wp_die( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
+	}
+
+	$plugin_slug = isset( $_GET['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_GET['plugin_slug'] ) ) : '';
+	if ( ! $plugin_slug ) {
+		wp_die( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
+	}
+
+	return $plugin_slug;
+}
+
+/**
+ * Sends a file as a binary download.
+ *
+ * @param string $file_path Absolute path to the file to send.
+ * @return void  (exits via wp_die on error or exit on success)
+ */
+function mmpt_send_file_download( $file_path ) {
+	$contents = my_read_file_contents( $file_path );
+	if ( is_wp_error( $contents ) ) {
+		wp_die( esc_html( $contents->get_error_message() ) );
+	}
+
+	header( 'Content-Type: application/octet-stream' );
+	header( 'Content-Disposition: attachment; filename="' . basename( $file_path ) . '"' );
+	header( 'Content-Length: ' . strlen( $contents ) );
+	echo $contents; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	exit;
+}
+
+// ---------------------------------------------------------------------------
+// AJAX callbacks
+// ---------------------------------------------------------------------------
+
+/**
+ * Checks if a plugin has internationalization functions.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function mmpt_check_i18n_callback() {
+	$plugin_slug = mmpt_verify_ajax_request();
+
 	$info = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
 		wp_send_json_error( esc_html( $info->get_error_message() ) );
 	}
 
-	$has_i18n = false;
-	$rii      = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $info['path'] ) );
+	$i18n_pattern = '/\b(?:__|_e|_x|_n|_nx|_ex|_n_noop|_nx_noop|esc_html__|esc_html_e|esc_html_x|esc_attr__|esc_attr_e|esc_attr_x)\s*\(\s*(\'|")((?:[^\1\\\\]|\\\\.)*?)\1/';
+	$has_i18n     = false;
+	$rii          = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $info['path'] ) );
+
 	foreach ( $rii as $file ) {
-
-		if ( ! $file->isFile() ) {
+		if ( ! $file->isFile() || ! in_array( pathinfo( $file->getFilename(), PATHINFO_EXTENSION ), array( 'php', 'js', 'html', 'twig' ), true ) ) {
 			continue;
 		}
-
-		$ext = pathinfo( $file->getFilename(), PATHINFO_EXTENSION );
-		if ( ! in_array( $ext, array( 'php', 'js', 'html', 'twig' ), true ) ) {
-			continue;
-		}
-
 		$content = my_read_file_contents( $file->getPathname() );
-		if ( false === $content || is_wp_error( $content ) ) {
+		if ( is_wp_error( $content ) || false === $content ) {
 			continue;
 		}
-
-		if ( preg_match( '/\b(?:__|_e|_x|_n|_nx|_ex|_n_noop|_nx_noop|esc_html__|esc_html_e|esc_html_x|esc_attr__|esc_attr_e|esc_attr_x)\s*\(\s*(\'|")((?:[^\1\\\\]|\\\\.)*?)\1/', $content ) ) {
+		if ( preg_match( $i18n_pattern, $content ) ) {
 			$has_i18n = true;
 			break;
 		}
@@ -399,55 +391,113 @@ function mmpt_check_i18n_callback() {
  * Checks if a POT file exists for a given plugin.
  *
  * @since 1.0.0
- *
  * @return void
  */
 function mmpt_check_pot_file_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
+	$plugin_slug = mmpt_verify_ajax_request();
 
 	$info = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
 		wp_send_json_error( esc_html( $info->get_error_message() ) );
 	}
 
-	$pot_file = $info['path'] . '/languages/' . $info['text_domain'] . '.pot';
-
-	wp_send_json_success( my_file_exists( $pot_file ) );
+	wp_send_json_success( my_file_exists( $info['path'] . '/languages/' . $info['text_domain'] . '.pot' ) );
 }
 
 /**
  * Checks if a PO file exists for a given plugin.
  *
  * @since 1.0.0
- *
  * @return void
  */
 function mmpt_check_po_file_callback() {
+	$plugin_slug = mmpt_verify_ajax_request();
 
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
+	$info = my_get_plugin_info( $plugin_slug );
+	if ( is_wp_error( $info ) ) {
+		wp_send_json_error( esc_html( $info->get_error_message() ) );
 	}
 
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
+	wp_send_json_success( my_file_exists( $info['path'] . '/languages/' . $info['text_domain'] . '-' . get_locale() . '.po' ) );
+}
+
+/**
+ * Checks if a MO file exists for a given plugin.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function mmpt_check_mo_file_callback() {
+	$plugin_slug = mmpt_verify_ajax_request();
+
+	$info = my_get_plugin_info( $plugin_slug );
+	if ( is_wp_error( $info ) ) {
+		wp_send_json_error( esc_html( $info->get_error_message() ) );
 	}
 
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
+	wp_send_json_success( my_file_exists( $info['path'] . '/languages/' . $info['text_domain'] . '-' . get_locale() . '.mo' ) );
+}
+
+/**
+ * Generates a POT file for a plugin.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function mmpt_generate_pot_callback() {
+	$plugin_slug = mmpt_verify_ajax_request();
+
+	$info = my_get_plugin_info( $plugin_slug );
+	if ( is_wp_error( $info ) ) {
+		wp_send_json_error( esc_html( $info->get_error_message() ) );
 	}
+
+	$result = my_generate_pot_file( $info );
+	if ( is_wp_error( $result ) ) {
+		wp_send_json_error( esc_html( $result->get_error_message() ) );
+	}
+
+	wp_send_json_success( array( 'message' => esc_html__( 'POT file has been generated.', 'quick-translate-pot-po-mo' ) ) );
+}
+
+/**
+ * Generates a PO file for a plugin.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function mmpt_generate_po_callback() {
+	$plugin_slug = mmpt_verify_ajax_request();
+
+	$info = my_get_plugin_info( $plugin_slug );
+	if ( is_wp_error( $info ) ) {
+		wp_send_json_error( esc_html( $info->get_error_message() ) );
+	}
+
+	if ( ! my_file_exists( $info['path'] . '/languages/' . $info['text_domain'] . '.pot' ) ) {
+		wp_send_json_error( esc_html__( 'POT file not found. Please generate the POT file first.', 'quick-translate-pot-po-mo' ) );
+	}
+
+	$result = my_generate_po_file( $info );
+	if ( is_wp_error( $result ) ) {
+		wp_send_json_error( esc_html( $result->get_error_message() ) );
+	}
+
+	$message = ( 2 === $result )
+		? esc_html__( 'PO file has been updated.', 'quick-translate-pot-po-mo' )
+		: esc_html__( 'PO file has been generated.', 'quick-translate-pot-po-mo' );
+
+	wp_send_json_success( array( 'message' => $message ) );
+}
+
+/**
+ * Loads the PO file and renders the editor table.
+ *
+ * @since 1.0.0
+ * @return void
+ */
+function mmpt_load_po_callback() {
+	$plugin_slug = mmpt_verify_ajax_request();
 
 	$info = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
@@ -456,154 +506,7 @@ function mmpt_check_po_file_callback() {
 
 	$locale  = get_locale();
 	$po_file = $info['path'] . '/languages/' . $info['text_domain'] . '-' . $locale . '.po';
-	wp_send_json_success( my_file_exists( $po_file ) );
-}
 
-/**
- * Checks if a MO file exists for a given plugin.
- *
- * @since 1.0.0
- *
- * @return void
- */
-function mmpt_check_mo_file_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$info = my_get_plugin_info( $plugin_slug );
-	if ( is_wp_error( $info ) ) {
-		wp_send_json_error( esc_html( $info->get_error_message() ) );
-	}
-
-	$locale  = get_locale();
-	$mo_file = $info['path'] . '/languages/' . $info['text_domain'] . '-' . $locale . '.mo';
-	wp_send_json_success( my_file_exists( $mo_file ) );
-}
-
-/**
- * Generates a POT file for a plugin.
- *
- * @since 1.0.0
- *
- * @return void
- */
-function mmpt_generate_pot_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$info = my_get_plugin_info( $plugin_slug );
-	if ( is_wp_error( $info ) ) {
-		wp_send_json_error( esc_html( $info->get_error_message() ) );
-	}
-
-	$result = my_generate_pot_file( $plugin_slug, $info['text_domain'] );
-	if ( is_wp_error( $result ) ) {
-		wp_send_json_error( esc_html( $result->get_error_message() ) );
-
-	} else {
-		wp_send_json_success( array( 'message' => esc_html__( 'POT file has been generated.', 'quick-translate-pot-po-mo' ) ) );
-	}
-}
-
-/**
- * Generates a PO file for a plugin.
- *
- * @since 1.0.0
- *
- * @return void
- */
-function mmpt_generate_po_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$info = my_get_plugin_info( $plugin_slug );
-	if ( is_wp_error( $info ) ) {
-		wp_send_json_error( esc_html( $info->get_error_message() ) );
-	}
-
-	$pot_file = $info['path'] . '/languages/' . $info['text_domain'] . '.pot';
-	if ( ! my_file_exists( $pot_file ) ) {
-		wp_send_json_error( esc_html__( 'POT file not found. Please generate the POT file first.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$result = my_generate_po_file( $plugin_slug, $info['text_domain'] );
-	if ( is_wp_error( $result ) ) {
-		wp_send_json_error( esc_html( $result->get_error_message() ) );
-
-	} elseif ( 2 === $result ) {
-		wp_send_json_success( array( 'message' => esc_html__( 'PO file has been updated.', 'quick-translate-pot-po-mo' ) ) );
-
-	} else {
-		wp_send_json_success( array( 'message' => esc_html__( 'PO file has been generated.', 'quick-translate-pot-po-mo' ) ) );
-	}
-}
-
-/**
- * Loads the PO file and renders the editor table.
- *
- * @since 1.0.0
- *
- * @return void
- */
-function mmpt_load_po_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission. Please log in as an administrator.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$info = my_get_plugin_info( $plugin_slug );
-	if ( is_wp_error( $info ) ) {
-		wp_send_json_error( esc_html( $info->get_error_message() ) );
-	}
-
-	$plugin_path = $info['path'];
-	$text_domain = $info['text_domain'];
-	$locale      = get_locale();
-	$lang_code   = substr( $locale, 0, 2 );
-
-	$po_file = $plugin_path . '/languages/' . $text_domain . '-' . $locale . '.po';
 	if ( ! my_file_exists( $po_file ) ) {
 		wp_send_json_error( esc_html__( 'PO file not found. Please generate the PO file first.', 'quick-translate-pot-po-mo' ) );
 	}
@@ -612,15 +515,14 @@ function mmpt_load_po_callback() {
 	if ( is_wp_error( $entries ) ) {
 		wp_send_json_error( esc_html( $entries->get_error_message() ) );
 	}
-
 	if ( false === $entries ) {
 		wp_send_json_error( esc_html__( 'Failed to parse PO file.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	$plural_forms_string = my_get_plural_forms( $lang_code );
-	$num_plurals         = 2;
-	if ( preg_match( '/nplurals=(\d+);/', $plural_forms_string, $matches ) ) {
-		$num_plurals = (int) $matches[1];
+	$plural_forms = my_get_plural_forms( substr( $locale, 0, 2 ) );
+	$num_plurals  = 2;
+	if ( preg_match( '/nplurals=(\d+);/', $plural_forms, $m ) ) {
+		$num_plurals = (int) $m[1];
 	}
 
 	ob_start();
@@ -628,56 +530,44 @@ function mmpt_load_po_callback() {
 	<table class="widefat fixed" style="table-layout:fixed;">
 		<thead>
 			<tr class="mmpt-table-title">
-					<th><?php esc_html_e( 'msgid (Source String)', 'quick-translate-pot-po-mo' ); ?></th>
-					<th><?php esc_html_e( 'msgstr (Translation)', 'quick-translate-pot-po-mo' ); ?></th>
+				<th><?php esc_html_e( 'msgid (Source String)', 'quick-translate-pot-po-mo' ); ?></th>
+				<th><?php esc_html_e( 'msgstr (Translation)', 'quick-translate-pot-po-mo' ); ?></th>
 			</tr>
 			<tr><td colspan="2" style="height: 1px; background: transparent; border:none;"></td></tr>
 		</thead>
 		<tbody class="mmpt-table-body-block">
-			<?php
-			foreach ( $entries as $i => $e ) :
-				if ( ! isset( $e['msgid'] ) || '' === $e['msgid'] ) {
-					continue;
-				}
-				$is_plural = isset( $e['msgid_plural'] ) && ! empty( $e['msgid_plural'] );
-				?>
+			<?php foreach ( $entries as $i => $e ) : ?>
+				<?php if ( ! isset( $e['msgid'] ) || '' === $e['msgid'] ) continue; ?>
+				<?php $is_plural = ! empty( $e['msgid_plural'] ); ?>
 				<tr data-index="<?php echo esc_attr( $i ); ?>">
 					<td>
 						<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $e['msgid'] ); ?></textarea>
 						<input type="hidden" name="msgid[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( $e['msgid'] ); ?>">
-
 						<?php if ( $is_plural ) : ?>
 							<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $e['msgid_plural'] ); ?></textarea>
 							<input type="hidden" name="msgid_plural[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( $e['msgid_plural'] ); ?>">
 						<?php endif; ?>
 					</td>
 					<td>
-						<?php
-						if ( $is_plural ) :
-							$msgstrs = is_array( $e['msgstr'] ) ? $e['msgstr'] : array( '' );
-							foreach ( $msgstrs as $j => $msgstr_plural ) :
+						<?php if ( $is_plural ) : ?>
+							<?php $msgstrs = is_array( $e['msgstr'] ) ? $e['msgstr'] : array( '' ); ?>
+							<?php foreach ( $msgstrs as $j => $msgstr_plural ) : ?>
+								<?php
 								$is_unused = $j >= $num_plurals;
 								$class     = $is_unused ? ' mmpt-disabled-plural-field' : '';
-								$title     = $is_unused
-									? sprintf(
-										// translators: %d: Number of plural forms used in the current language.
-										esc_attr__(
-											'This plural form is not used by your current language settings (nplurals: %d).',
-											'quick-translate-pot-po-mo'
-										),
-										$num_plurals
-									) : '';
+								$title     = $is_unused ? sprintf(
+									// translators: %d: Number of plural forms used in the current language.
+									esc_attr__( 'This plural form is not used by your current language settings (nplurals: %d).', 'quick-translate-pot-po-mo' ),
+									$num_plurals
+								) : '';
 								?>
 								<textarea name="msgstr_<?php echo esc_attr( $i ); ?>_<?php echo esc_attr( $j ); ?>"
-								rows="1"
-								class="widefat mmpt-textarea<?php echo $class ? ' ' . esc_attr( $class ) : ''; ?>"
-								title="<?php echo esc_attr( $title ); ?>"><?php echo esc_textarea( $msgstr_plural ); ?></textarea>
-								<?php
-							endforeach;
-						else :
-							$msgstr_single = isset( $e['msgstr'] ) && is_string( $e['msgstr'] ) ? $e['msgstr'] : '';
-							?>
-							<textarea name="msgstr_<?php echo esc_attr( $i ); ?>" rows="1" class="mmpt-textarea"><?php echo esc_textarea( $msgstr_single ); ?></textarea>
+									rows="1"
+									class="widefat mmpt-textarea<?php echo $class ? ' ' . esc_attr( $class ) : ''; ?>"
+									title="<?php echo esc_attr( $title ); ?>"><?php echo esc_textarea( $msgstr_plural ); ?></textarea>
+							<?php endforeach; ?>
+						<?php else : ?>
+							<textarea name="msgstr_<?php echo esc_attr( $i ); ?>" rows="1" class="mmpt-textarea"><?php echo esc_textarea( is_string( $e['msgstr'] ?? null ) ? $e['msgstr'] : '' ); ?></textarea>
 						<?php endif; ?>
 					</td>
 				</tr>
@@ -686,44 +576,28 @@ function mmpt_load_po_callback() {
 		<tr><td colspan="2" style="height: 1px; background: transparent; border:none;"></td></tr>
 	</table>
 	<?php
-	$html = ob_get_clean();
-
-	wp_send_json_success( array( 'html' => $html ) );
+	wp_send_json_success( array( 'html' => ob_get_clean() ) );
 }
 
 /**
  * Saves the edited PO file and generates an MO file.
  *
  * @since 1.0.0
- *
  * @return void
  */
 function mmpt_save_po_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission. Please log in as an administrator.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
+	$plugin_slug = mmpt_verify_ajax_request();
 
 	$info = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
 		wp_send_json_error( esc_html( $info->get_error_message() ) );
 	}
 
-	$plugin_path = $info['path'];
-	$text_domain = $info['text_domain'];
-	$locale      = get_locale();
-	$pot_file    = $plugin_path . '/languages/' . $text_domain . '.pot';
-	$po_file     = $plugin_path . '/languages/' . $text_domain . '-' . $locale . '.po';
-	$mo_file     = $plugin_path . '/languages/' . $text_domain . '-' . $locale . '.mo';
+	$locale   = get_locale();
+	$lang_dir = $info['path'] . '/languages/';
+	$po_file  = $lang_dir . $info['text_domain'] . '-' . $locale . '.po';
+	$mo_file  = $lang_dir . $info['text_domain'] . '-' . $locale . '.mo';
+	$pot_file = $lang_dir . $info['text_domain'] . '.pot';
 
 	if ( ! my_file_exists( $po_file ) ) {
 		wp_send_json_error( esc_html__( 'PO file not found.', 'quick-translate-pot-po-mo' ) );
@@ -733,82 +607,58 @@ function mmpt_save_po_callback() {
 	if ( is_wp_error( $entries ) ) {
 		wp_send_json_error( esc_html( $entries->get_error_message() ) );
 	}
-
 	if ( false === $entries ) {
 		wp_send_json_error( esc_html__( 'Failed to parse PO file.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	$existing_entries_by_key = array();
+	// Index existing entries by compound key for lookup.
+	$existing_by_key = array();
 	foreach ( $entries as $entry ) {
-		if ( isset( $entry['msgid'] ) ) {
-			$msgid_plural = isset( $entry['msgid_plural'] ) ? $entry['msgid_plural'] : null;
-
-			$key                             = $msgid_plural ? $entry['msgid'] . '::PLURAL::' . $msgid_plural : $entry['msgid'];
-			$existing_entries_by_key[ $key ] = $entry;
+		if ( ! isset( $entry['msgid'] ) ) {
+			continue;
 		}
+		$key = isset( $entry['msgid_plural'] )
+			? $entry['msgid'] . '::PLURAL::' . $entry['msgid_plural']
+			: $entry['msgid'];
+		$existing_by_key[ $key ] = $entry;
 	}
 
-	$new_entries = array();
+	$msgids_raw        = filter_input( INPUT_POST, 'msgid', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY ) ?: array();
+	$msgid_plurals_raw = filter_input( INPUT_POST, 'msgid_plural', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY ) ?: array();
+	$new_entries       = array();
 
-	$msgids_raw        = filter_input( INPUT_POST, 'msgid', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
-	$msgid_plurals_raw = filter_input( INPUT_POST, 'msgid_plural', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY );
-
-	if ( ! is_array( $msgids_raw ) ) {
-		$msgids_raw = array();
-	}
-
-	if ( ! is_array( $msgid_plurals_raw ) ) {
-		$msgid_plurals_raw = array();
-	}
-
-	foreach ( $msgids_raw as $i => $msgid_val ) {
-		$msgid        = $msgid_val;
-		$msgid_plural = isset( $msgid_plurals_raw[ $i ] ) ? $msgid_plurals_raw[ $i ] : '';
-		$is_plural    = ! empty( $msgid_plural );
-
+	foreach ( $msgids_raw as $i => $msgid ) {
 		if ( empty( $msgid ) ) {
 			continue;
 		}
 
-		$msgstr_data = null;
+		$msgid_plural = $msgid_plurals_raw[ $i ] ?? '';
+		$is_plural    = ! empty( $msgid_plural );
 
 		if ( $is_plural ) {
-			$new_msgstr_array = array();
-
-			$j = 0;
-			while ( isset( $_POST[ "msgstr_{$i}_{$j}" ] ) ) {
-				$new_msgstr_array[ $j ] = preg_replace( '/(?<!\\\\)"/', '\\"', html_entity_decode( wp_kses_post( wp_unslash( $_POST[ "msgstr_{$i}_{$j}" ] ) ), ENT_QUOTES, 'UTF-8' ) );
-				++$j;
+			$msgstr = array();
+			for ( $j = 0; isset( $_POST[ "msgstr_{$i}_{$j}" ] ); $j++ ) {
+				$msgstr[ $j ] = preg_replace(
+					'/(?<!\\\\)"/', '\\"',
+					html_entity_decode( wp_kses_post( wp_unslash( $_POST[ "msgstr_{$i}_{$j}" ] ) ), ENT_QUOTES, 'UTF-8' )
+				);
 			}
-			$msgstr_data = $new_msgstr_array;
-
 		} else {
-			$msgstr_data = preg_replace( '/(?<!\\\\)"/', '\\"', html_entity_decode( wp_kses_post( wp_unslash( $_POST[ "msgstr_{$i}" ] ?? '' ) ), ENT_QUOTES, 'UTF-8' ) );
-		}
-
-		$key = $is_plural ? $msgid . '::PLURAL::' . $msgid_plural : $msgid;
-
-		if ( isset( $existing_entries_by_key[ $key ] ) ) {
-			$entry = $existing_entries_by_key[ $key ];
-
-			$entry['msgstr']       = $msgstr_data;
-			$entry['msgid_plural'] = $is_plural ? $msgid_plural : null;
-
-			$new_entries[] = $entry;
-
-		} else {
-			$new_entry = array(
-				'msgid'        => $msgid,
-				'msgctxt'      => null,
-				'msgid_plural' => $is_plural ? $msgid_plural : null,
-				'msgstr'       => $msgstr_data,
+			$msgstr = preg_replace(
+				'/(?<!\\\\)"/', '\\"',
+				html_entity_decode( wp_kses_post( wp_unslash( $_POST[ "msgstr_{$i}" ] ?? '' ) ), ENT_QUOTES, 'UTF-8' )
 			);
-
-			$new_entries[] = $new_entry;
 		}
+
+		$key   = $is_plural ? $msgid . '::PLURAL::' . $msgid_plural : $msgid;
+		$entry = $existing_by_key[ $key ] ?? array( 'msgid' => $msgid, 'msgctxt' => null, 'msgid_plural' => null );
+
+		$entry['msgstr']       = $msgstr;
+		$entry['msgid_plural'] = $is_plural ? $msgid_plural : null;
+		$new_entries[]         = $entry;
 	}
 
-	$res = my_save_po_file( $po_file, $new_entries, $pot_file, $plugin_slug );
+	$res = my_save_po_file( $po_file, $new_entries, $pot_file, $info );
 	if ( is_wp_error( $res ) ) {
 		wp_send_json_error( esc_html( $res->get_error_message() ) );
 	}
@@ -825,40 +675,23 @@ function mmpt_save_po_callback() {
  * Deletes the MO file for a plugin.
  *
  * @since 1.0.0
- *
  * @return void
  */
 function mmpt_delete_mo_file_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_send_json_error( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_POST['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_send_json_error( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
+	$plugin_slug = mmpt_verify_ajax_request();
 
 	$info = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
 		wp_send_json_error( esc_html( $info->get_error_message() ) );
 	}
 
-	$plugin_path   = $info['path'];
-	$text_domain   = $info['text_domain'];
-	$locale        = get_locale();
-	$mo_file       = $plugin_path . '/languages/' . $text_domain . '-' . $locale . '.mo';
-	$delete_result = my_delete_file( $mo_file );
-	if ( is_wp_error( $delete_result ) ) {
-		wp_send_json_error( esc_html( $delete_result->get_error_message() ) );
+	$mo_file = $info['path'] . '/languages/' . $info['text_domain'] . '-' . get_locale() . '.mo';
+	$result  = my_delete_file( $mo_file );
 
-	} elseif ( $delete_result ) {
+	if ( is_wp_error( $result ) ) {
+		wp_send_json_error( esc_html( $result->get_error_message() ) );
+	} elseif ( $result ) {
 		wp_send_json_success( array( 'message' => esc_html__( 'MO file has been successfully deleted.', 'quick-translate-pot-po-mo' ) ) );
-
 	} else {
 		wp_send_json_error( esc_html__( 'MO file not found. Nothing to delete.', 'quick-translate-pot-po-mo' ) );
 	}
@@ -868,144 +701,73 @@ function mmpt_delete_mo_file_callback() {
  * Initiates the download of a POT file.
  *
  * @since 1.0.0
- *
  * @return void
  */
 function mmpt_download_pot_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_die( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_GET['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_GET['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_die( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$info = my_get_plugin_info( $plugin_slug );
+	$plugin_slug = mmpt_verify_download_request();
+	$info        = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
 		wp_die( esc_html( $info->get_error_message() ) );
 	}
-
-	$pot_file      = $info['path'] . '/languages/' . $info['text_domain'] . '.pot';
-	$file_contents = my_read_file_contents( $pot_file );
-	if ( is_wp_error( $file_contents ) ) {
-		wp_die( esc_html( $file_contents->get_error_message() ) );
-	}
-
-	header( 'Content-Type: application/octet-stream' );
-	header( 'Content-Disposition: attachment; filename="' . basename( $pot_file ) . '"' );
-	header( 'Content-Length: ' . strlen( $file_contents ) );
-	echo $file_contents; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	exit;
+	mmpt_send_file_download( $info['path'] . '/languages/' . $info['text_domain'] . '.pot' );
 }
 
 /**
  * Initiates the download of a PO file.
  *
  * @since 1.0.0
- *
  * @return void
  */
 function mmpt_download_po_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_die( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_GET['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_GET['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_die( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$info = my_get_plugin_info( $plugin_slug );
+	$plugin_slug = mmpt_verify_download_request();
+	$info        = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
 		wp_die( esc_html( $info->get_error_message() ) );
 	}
-
-	$locale        = get_locale();
-	$po_file       = $info['path'] . '/languages/' . $info['text_domain'] . '-' . $locale . '.po';
-	$file_contents = my_read_file_contents( $po_file );
-	if ( is_wp_error( $file_contents ) ) {
-		wp_die( esc_html( $file_contents->get_error_message() ) );
-	}
-
-	header( 'Content-Type: application/octet-stream' );
-	header( 'Content-Disposition: attachment; filename="' . basename( $po_file ) . '"' );
-	header( 'Content-Length: ' . strlen( $file_contents ) );
-	echo $file_contents; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	exit;
+	mmpt_send_file_download( $info['path'] . '/languages/' . $info['text_domain'] . '-' . get_locale() . '.po' );
 }
 
 /**
  * Initiates the download of a MO file.
  *
  * @since 1.1.0
- *
  * @return void
  */
 function mmpt_download_mo_callback() {
-
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'You do not have permission.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	if ( ! check_ajax_referer( 'quick_translate_nonce', '_ajax_nonce', false ) ) {
-		wp_die( esc_html__( 'Nonce verification failed. Please reload the page and try again.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$plugin_slug = isset( $_GET['plugin_slug'] ) ? sanitize_text_field( wp_unslash( $_GET['plugin_slug'] ) ) : '';
-	if ( ! $plugin_slug ) {
-		wp_die( esc_html__( 'No plugin specified.', 'quick-translate-pot-po-mo' ) );
-	}
-
-	$info = my_get_plugin_info( $plugin_slug );
+	$plugin_slug = mmpt_verify_download_request();
+	$info        = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $info ) ) {
 		wp_die( esc_html( $info->get_error_message() ) );
 	}
-
-	$locale        = get_locale();
-	$mo_file       = $info['path'] . '/languages/' . $info['text_domain'] . '-' . $locale . '.mo';
-	$file_contents = my_read_file_contents( $mo_file );
-	if ( is_wp_error( $file_contents ) ) {
-		wp_die( esc_html( $file_contents->get_error_message() ) );
-	}
-
-	header( 'Content-Type: application/octet-stream' );
-	header( 'Content-Disposition: attachment; filename="' . basename( $mo_file ) . '"' );
-	header( 'Content-Length: ' . strlen( $file_contents ) );
-	echo $file_contents; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	exit;
+	mmpt_send_file_download( $info['path'] . '/languages/' . $info['text_domain'] . '-' . get_locale() . '.mo' );
 }
 
+// ---------------------------------------------------------------------------
+// Filesystem helpers
+// ---------------------------------------------------------------------------
+
 /**
- * Initializes the WordPress Filesystem API.
+ * Initializes the WordPress Filesystem API (once).
  *
  * @since 1.0.0
- *
  * @return bool|WP_Error
  */
 function my_init_filesystem() {
-
 	global $wp_filesystem;
-	if ( empty( $wp_filesystem ) ) {
-		if ( ! defined( 'FS_METHOD' ) ) {
-			define( 'FS_METHOD', 'direct' );
-		}
-		require_once ABSPATH . 'wp-admin/includes/file.php';
 
-		$creds = request_filesystem_credentials( site_url() . '/wp-admin/', '', false, false, null );
-		if ( ! WP_Filesystem( $creds ) ) {
-			return new WP_Error( 'fs_failed', esc_html__( 'WP_Filesystem could not be initialized. Please check your file permissions or credentials.', 'quick-translate-pot-po-mo' ) );
-		}
+	if ( ! empty( $wp_filesystem ) ) {
+		return true;
+	}
+
+	if ( ! defined( 'FS_METHOD' ) ) {
+		define( 'FS_METHOD', 'direct' );
+	}
+
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+
+	$creds = request_filesystem_credentials( site_url() . '/wp-admin/', '', false, false, null );
+	if ( ! WP_Filesystem( $creds ) ) {
+		return new WP_Error( 'fs_failed', esc_html__( 'WP_Filesystem could not be initialized. Please check your file permissions or credentials.', 'quick-translate-pot-po-mo' ) );
 	}
 
 	return true;
@@ -1015,42 +777,34 @@ function my_init_filesystem() {
  * Checks if a file exists using WP_Filesystem.
  *
  * @since 1.0.0
- *
- * @param string $file_path The path to the file.
+ * @param string $file_path Absolute file path.
  * @return bool
  */
 function my_file_exists( $file_path ) {
-
-	$result = my_init_filesystem();
-	if ( is_wp_error( $result ) ) {
+	if ( is_wp_error( my_init_filesystem() ) ) {
 		return false;
 	}
-
 	global $wp_filesystem;
 	return $wp_filesystem->exists( $file_path );
 }
 
 /**
- * Reads the contents of a file using WP_Filesystem.
+ * Reads file contents using WP_Filesystem.
  *
  * @since 1.0.0
- *
- * @param string $file_path The path to the file.
+ * @param string $file_path Absolute file path.
  * @return string|WP_Error
  */
 function my_read_file_contents( $file_path ) {
-
 	$result = my_init_filesystem();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
-
 	global $wp_filesystem;
 	$content = $wp_filesystem->get_contents( $file_path );
 	if ( false === $content ) {
 		return new WP_Error( 'read_error', esc_html__( 'Failed to read file. Please check file permissions.', 'quick-translate-pot-po-mo' ) );
 	}
-
 	return $content;
 }
 
@@ -1058,52 +812,41 @@ function my_read_file_contents( $file_path ) {
  * Writes content to a file using WP_Filesystem.
  *
  * @since 1.0.0
- *
- * @param string $file_path The path to the file.
- * @param string $content The content to write.
+ * @param string $file_path Absolute file path.
+ * @param string $content   Content to write.
  * @return bool|WP_Error
  */
 function my_write_file_contents( $file_path, $content ) {
-
 	$result = my_init_filesystem();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
-
 	global $wp_filesystem;
-	$success = $wp_filesystem->put_contents( $file_path, $content, FS_CHMOD_FILE );
-	if ( ! $success ) {
+	if ( ! $wp_filesystem->put_contents( $file_path, $content, FS_CHMOD_FILE ) ) {
 		return new WP_Error( 'write_error', esc_html__( 'Failed to write file. Please check file permissions.', 'quick-translate-pot-po-mo' ) );
 	}
-
 	return true;
 }
 
 /**
- * Creates a directory using WP_Filesystem.
+ * Creates a directory using WP_Filesystem (no-op if it already exists).
  *
  * @since 1.0.0
- *
- * @param string $dir_path The path to the directory.
+ * @param string $dir_path Absolute directory path.
  * @return bool|WP_Error
  */
 function my_create_dir( $dir_path ) {
-
 	$result = my_init_filesystem();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
-
 	global $wp_filesystem;
 	if ( $wp_filesystem->is_dir( $dir_path ) ) {
 		return true;
 	}
-
-	$success = $wp_filesystem->mkdir( $dir_path );
-	if ( ! $success ) {
+	if ( ! $wp_filesystem->mkdir( $dir_path ) ) {
 		return new WP_Error( 'dir_creation_failed', esc_html__( 'Failed to create the directory. Please check file permissions.', 'quick-translate-pot-po-mo' ) );
 	}
-
 	return true;
 }
 
@@ -1111,134 +854,174 @@ function my_create_dir( $dir_path ) {
  * Deletes a file using WP_Filesystem.
  *
  * @since 1.0.0
- *
- * @param string $file The path to the file to delete.
- * @return bool|WP_Error
+ * @param string $file Absolute file path.
+ * @return bool|WP_Error  true on success, false when file does not exist, WP_Error on failure.
  */
 function my_delete_file( $file ) {
-
 	$result = my_init_filesystem();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
-
 	global $wp_filesystem;
 	if ( ! $wp_filesystem->exists( $file ) ) {
 		return false;
 	}
-
-	$success = $wp_filesystem->delete( $file );
-	if ( ! $success ) {
+	if ( ! $wp_filesystem->delete( $file ) ) {
 		return new WP_Error( 'delete_error', esc_html__( 'Failed to delete file. Please check file permissions.', 'quick-translate-pot-po-mo' ) );
 	}
-
 	return true;
+}
+
+// ---------------------------------------------------------------------------
+// Plugin info
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns installed plugins, loading the admin helper if needed.
+ *
+ * @return array
+ */
+function quick_translate_get_plugins() {
+	if ( ! function_exists( 'get_plugins' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+	}
+	return get_plugins();
+}
+
+/**
+ * Returns plugin metadata by folder slug.
+ *
+ * @since 1.0.0
+ * @param string $plugin_slug Folder name (e.g. "my-plugin").
+ * @return array{path:string, text_domain:string, name:string, version:string}|WP_Error
+ */
+function my_get_plugin_info( $plugin_slug ) {
+	foreach ( quick_translate_get_plugins() as $plugin_file => $data ) {
+		if ( explode( '/', $plugin_file )[0] !== $plugin_slug ) {
+			continue;
+		}
+		return array(
+			'path'        => WP_PLUGIN_DIR . '/' . $plugin_slug,
+			'text_domain' => ! empty( $data['TextDomain'] ) ? $data['TextDomain'] : $plugin_slug,
+			'name'        => $data['Name'],
+			'version'     => $data['Version'],
+			'description' => $data['Description'] ?? '',
+			'author'      => $data['Author'] ?? '',
+		);
+	}
+	return new WP_Error( 'plugin_not_found', esc_html__( 'Plugin not found.', 'quick-translate-pot-po-mo' ) );
+}
+
+// ---------------------------------------------------------------------------
+// POT / PO / MO generation
+// ---------------------------------------------------------------------------
+
+/**
+ * Builds a PO/POT file header block.
+ *
+ * @param string $plugin_name    Plugin name.
+ * @param string $plugin_version Plugin version.
+ * @param string $plural_forms   Value for the Plural-Forms header.
+ * @param string $pot_ctime      POT creation timestamp string, or empty to use now.
+ * @param string $locale         Locale code (empty string for POT files).
+ * @return string
+ */
+function my_build_file_header( $plugin_name, $plugin_version, $plural_forms, $pot_ctime = '', $locale = '' ) {
+	$esc_name    = addcslashes( html_entity_decode( $plugin_name, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), '"' );
+	$esc_version = addcslashes( html_entity_decode( $plugin_version, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), '"' );
+	$pot_date    = '' !== $pot_ctime ? $pot_ctime : gmdate( 'Y-m-d H:i:s+0000' );
+
+	$h  = 'msgid ""' . "\n" . 'msgstr ""' . "\n";
+	$h .= '"Project-Id-Version: ' . $esc_name . ' ' . $esc_version . '\\n"' . "\n";
+	$h .= '"Report-Msgid-Bugs-To: \\n"' . "\n";
+	$h .= '"POT-Creation-Date: ' . $pot_date . '\\n"' . "\n";
+	$h .= '"PO-Revision-Date: ' . gmdate( 'Y-m-d H:i:s+0000' ) . '\\n"' . "\n";
+
+	if ( $locale ) {
+		$user        = wp_get_current_user();
+		$translator  = addcslashes( $user->display_name, '"' );
+		$h          .= '"Last-Translator: ' . $translator . ' <' . $user->user_email . '>\n"' . "\n";
+		$h          .= '"Language-Team: \\n"' . "\n";
+		$h          .= '"Language: ' . str_replace( '_', '-', $locale ) . '\\n"' . "\n";
+	} else {
+		$h .= '"Last-Translator: \\n"' . "\n";
+		$h .= '"Language-Team: \\n"' . "\n";
+		$h .= '"Language: \\n"' . "\n";
+	}
+
+	$h .= '"MIME-Version: 1.0\\n"' . "\n";
+	$h .= '"Content-Type: text/plain; charset=UTF-8\\n"' . "\n";
+	$h .= '"Content-Transfer-Encoding: 8bit\\n"' . "\n";
+	$h .= '"Plural-Forms: ' . $plural_forms . '\\n"' . "\n";
+	$h .= '"X-Generator: Quick Translate POT/PO/MO\\n"' . "\n\n";
+
+	return $h;
 }
 
 /**
  * Generates a POT file for a plugin.
  *
  * @since 1.0.0
- *
- * @param string $plugin_slug The slug of the plugin.
- * @param string $text_domain The text domain of the plugin.
+ * @param array $info Plugin info from my_get_plugin_info().
  * @return bool|WP_Error
  */
-function my_generate_pot_file( $plugin_slug, $text_domain ) {
-
-	if ( ! function_exists( 'get_plugins' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-
-	$plugin_path   = WP_PLUGIN_DIR . '/' . $plugin_slug;
+function my_generate_pot_file( $info ) {
+	$plugin_path   = $info['path'];
 	$languages_dir = $plugin_path . '/languages';
-	$pot_file      = $languages_dir . '/' . $text_domain . '.pot';
+	$pot_file      = $languages_dir . '/' . $info['text_domain'] . '.pot';
 
 	if ( ! my_file_exists( $plugin_path ) ) {
 		return new WP_Error( 'plugin_not_found', esc_html__( 'Plugin not found.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	$dir_creation = my_create_dir( $languages_dir );
-	if ( is_wp_error( $dir_creation ) ) {
-		return $dir_creation;
+	$dir_result = my_create_dir( $languages_dir );
+	if ( is_wp_error( $dir_result ) ) {
+		return $dir_result;
 	}
 
 	$strings = array();
 
-	$plugin_file = '';
-	$plugins     = get_plugins();
-	foreach ( $plugins as $file => $data ) {
-		if ( explode( '/', $file )[0] === $plugin_slug ) {
-			$plugin_file = $file;
-			break;
+	// Extract translatable strings from plugin header fields.
+	foreach ( array( $info['name'], $info['description'], $info['author'] ) as $raw ) {
+		if ( '' === $raw ) {
+			continue;
 		}
+		$msgid             = html_entity_decode( $raw, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$strings[ $msgid ] = array( 'msgid' => $msgid, 'msgid_plural' => null );
 	}
 
-	if ( $plugin_file && isset( $plugins[ $plugin_file ] ) ) {
-		$plugin_data = $plugins[ $plugin_file ];
-
-		$header_fields = array( 'Name', 'Description', 'Author' );
-		foreach ( $header_fields as $field ) {
-			if ( ! empty( $plugin_data[ $field ] ) ) {
-				$msgid             = html_entity_decode( $plugin_data[ $field ], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-				$strings[ $msgid ] = array(
-					'msgid'        => $msgid,
-					'msgid_plural' => null,
-				);
-			}
-		}
-	}
-
+	// Source file scan.
 	$rii = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $plugin_path ) );
 	foreach ( $rii as $file ) {
-
-		if ( ! $file->isFile() ) {
+		if ( ! $file->isFile() || ! in_array( pathinfo( $file->getFilename(), PATHINFO_EXTENSION ), array( 'php', 'js', 'html', 'twig' ), true ) ) {
 			continue;
 		}
-
-		$ext = pathinfo( $file->getFilename(), PATHINFO_EXTENSION );
-		if ( ! in_array( $ext, array( 'php', 'js', 'html', 'twig' ), true ) ) {
-			continue;
-		}
-
 		$content = my_read_file_contents( $file->getPathname() );
 		if ( is_wp_error( $content ) ) {
 			continue;
 		}
 
+		// Plural forms: _n(), _nx(), etc.
 		preg_match_all(
 			'/\b(?:wp\.i18n\.)?_n(x|_noop|_nx_noop)?\s*\(\s*(\'|")((?:[^\2\\\\]|\\\\.)*?)\2\s*,\s*(\'|")((?:[^\4\\\\]|\\\\.)*?)\4/s',
-			$content,
-			$matches_plural,
-			PREG_SET_ORDER
+			$content, $m_plural, PREG_SET_ORDER
 		);
-
-		foreach ( $matches_plural as $m ) {
+		foreach ( $m_plural as $m ) {
 			$msgid        = html_entity_decode( $m[3], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 			$msgid_plural = html_entity_decode( $m[5], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-
-			$key             = $msgid . '::PLURAL::' . $msgid_plural;
-			$strings[ $key ] = array(
-				'msgid'        => $msgid,
-				'msgid_plural' => $msgid_plural,
-			);
+			$key          = $msgid . '::PLURAL::' . $msgid_plural;
+			$strings[ $key ] = array( 'msgid' => $msgid, 'msgid_plural' => $msgid_plural );
 		}
 
+		// Singular forms: __(), _e(), esc_html__(), etc.
 		preg_match_all(
 			'/\b(?:wp\.i18n\.)?(?:__|_e|_x|_ex|esc_html__|esc_html_e|esc_html_x|esc_attr__|esc_attr_e|esc_attr_x)\s*\(\s*(\'|")((?:[^\1\\\\]|\\\\.)*?)\1/s',
-			$content,
-			$matches_single,
-			PREG_SET_ORDER
+			$content, $m_single, PREG_SET_ORDER
 		);
-
-		foreach ( $matches_single as $m ) {
+		foreach ( $m_single as $m ) {
 			$msgid = html_entity_decode( $m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-
 			if ( ! isset( $strings[ $msgid ] ) ) {
-				$strings[ $msgid ] = array(
-					'msgid'        => $msgid,
-					'msgid_plural' => null,
-				);
+				$strings[ $msgid ] = array( 'msgid' => $msgid, 'msgid_plural' => null );
 			}
 		}
 	}
@@ -1247,64 +1030,35 @@ function my_generate_pot_file( $plugin_slug, $text_domain ) {
 		return new WP_Error( 'no_i18n_found', esc_html__( 'No internationalization functions (like __(), _e(), etc.) were found in the plugin. POT/PO files cannot be created.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	$header_string  = 'msgid ""' . "\n" . 'msgstr ""' . "\n";
-	$header_string .= '"Project-Id-Version: ' . addcslashes( $plugin_data['Name'], '"' ) . ' ' . addcslashes( $plugin_data['Version'], '"' ) . '\\n"' . "\n";
-	$header_string .= '"Report-Msgid-Bugs-To: \\n"' . "\n";
-	$header_string .= '"POT-Creation-Date: ' . gmdate( 'Y-m-d H:i:s+0000' ) . '\\n"' . "\n";
-	$header_string .= '"PO-Revision-Date: \\n"' . "\n";
-	$header_string .= '"Last-Translator: \\n"' . "\n";
-	$header_string .= '"Language-Team: \\n"' . "\n";
-	$header_string .= '"Language: \\n"' . "\n";
-	$header_string .= '"MIME-Version: 1.0\\n"' . "\n";
-	$header_string .= '"Content-Type: text/plain; charset=UTF-8\\n"' . "\n";
-	$header_string .= '"Content-Transfer-Encoding: 8bit\\n"' . "\n";
-	$header_string .= '"Plural-Forms: ' . my_get_plural_forms( 'en' ) . '\\n"' . "\n";
-	$header_string .= '"X-Generator: Quick Translate POT/PO/MO\\n"' . "\n\n";
-
-	$pot_content = $header_string;
+	$content = my_build_file_header( $info['name'], $info['version'], my_get_plural_forms( 'en' ) );
 
 	foreach ( $strings as $data ) {
-		$msgid        = $data['msgid'];
-		$msgid_plural = $data['msgid_plural'];
-
-		$pot_content .= 'msgid "' . preg_replace( '/(?<!\\\\)"/', '\\"', $msgid ) . "\"\n";
-
-		if ( $msgid_plural ) {
-			$pot_content .= 'msgid_plural "' . preg_replace( '/(?<!\\\\)"/', '\\"', $msgid_plural ) . "\"\n";
-			$pot_content .= "msgstr[0] \"\"\n";
-			$pot_content .= "msgstr[1] \"\"\n\n";
-
+		$content .= 'msgid "' . preg_replace( '/(?<!\\\\)"/', '\\"', $data['msgid'] ) . "\"\n";
+		if ( $data['msgid_plural'] ) {
+			$content .= 'msgid_plural "' . preg_replace( '/(?<!\\\\)"/', '\\"', $data['msgid_plural'] ) . "\"\n";
+			$content .= "msgstr[0] \"\"\n";
+			$content .= "msgstr[1] \"\"\n\n";
 		} else {
-			$pot_content .= "msgstr \"\"\n\n";
+			$content .= "msgstr \"\"\n\n";
 		}
 	}
 
 	my_delete_file( $pot_file );
-
-	$write_result = my_write_file_contents( $pot_file, $pot_content );
-	if ( is_wp_error( $write_result ) ) {
-		return $write_result;
-	}
-
-	return true;
+	return my_write_file_contents( $pot_file, $content );
 }
 
 /**
  * Generates or updates a PO file from a POT file.
  *
  * @since 1.0.0
- *
- * @param string $plugin_slug The slug of the plugin.
- * @param string $text_domain The text domain of the plugin.
- * @return bool|WP_Error
+ * @param array $info Plugin info from my_get_plugin_info().
+ * @return int|true|WP_Error  2=updated, true=created, WP_Error on failure.
  */
-function my_generate_po_file( $plugin_slug, $text_domain ) {
-
-	$plugin_path   = WP_PLUGIN_DIR . '/' . $plugin_slug;
-	$languages_dir = $plugin_path . '/languages';
-	$pot_file      = $languages_dir . '/' . $text_domain . '.pot';
+function my_generate_po_file( $info ) {
+	$languages_dir = $info['path'] . '/languages';
+	$pot_file      = $languages_dir . '/' . $info['text_domain'] . '.pot';
 	$locale        = get_locale();
-	$po_file       = $languages_dir . '/' . $text_domain . '-' . $locale . '.po';
+	$po_file       = $languages_dir . '/' . $info['text_domain'] . '-' . $locale . '.po';
 
 	if ( ! my_file_exists( $pot_file ) ) {
 		return new WP_Error( 'pot_not_found', esc_html__( 'POT file not found. Please generate it first.', 'quick-translate-pot-po-mo' ) );
@@ -1315,82 +1069,64 @@ function my_generate_po_file( $plugin_slug, $text_domain ) {
 		return $pot_entries;
 	}
 
+	// Determine nplurals from POT header.
 	$pot_content = my_read_file_contents( $pot_file );
 	if ( is_wp_error( $pot_content ) ) {
-		wp_die( esc_html( $pot_content->get_error_message() ) );
+		return $pot_content;
 	}
-
 	$nplurals = 2;
 	if ( preg_match( '/nplurals\s*=\s*(\d+);/', $pot_content, $m ) ) {
 		$nplurals = (int) $m[1];
 	}
 
+	$is_update  = false;
 	$po_entries = array();
 
 	if ( my_file_exists( $po_file ) ) {
-		$existing_po_entries = my_parse_po_file( $po_file );
-
-		if ( is_wp_error( $existing_po_entries ) ) {
-			return $existing_po_entries;
+		$existing_po = my_parse_po_file( $po_file );
+		if ( is_wp_error( $existing_po ) ) {
+			return $existing_po;
 		}
 
-		$existing_translations = array();
-		foreach ( $existing_po_entries as $entry ) {
-			if ( isset( $entry['msgid'] ) ) {
-				$key = isset( $entry['msgid_plural'] )
-					? $entry['msgid'] . '::PLURAL::' . $entry['msgid_plural']
-					: $entry['msgid'];
-
-				$existing_translations[ $key ] = $entry;
+		// Index existing translations.
+		$existing_by_key = array();
+		foreach ( $existing_po as $entry ) {
+			if ( ! isset( $entry['msgid'] ) ) {
+				continue;
 			}
+			$key = isset( $entry['msgid_plural'] )
+				? $entry['msgid'] . '::PLURAL::' . $entry['msgid_plural']
+				: $entry['msgid'];
+			$existing_by_key[ $key ] = $entry;
 		}
 
+		// Merge: preserve existing translations, fill new strings with empty msgstr.
 		foreach ( $pot_entries as $pot_entry ) {
-			if ( isset( $pot_entry['msgid'] ) ) {
-				$msgid        = $pot_entry['msgid'];
-				$msgid_plural = isset( $pot_entry['msgid_plural'] ) ? $pot_entry['msgid_plural'] : null;
-				$key          = $msgid_plural ? $msgid . '::PLURAL::' . $msgid_plural : $msgid;
-
-				if ( isset( $existing_translations[ $key ] ) ) {
-					$existing_entry = $existing_translations[ $key ];
-
-					$pot_entry['msgid_plural'] = $msgid_plural;
-
-					if ( isset( $existing_entry['msgstr'] ) ) {
-						$pot_entry['msgstr'] = $existing_entry['msgstr'];
-					}
-
-					$po_entries[] = $pot_entry;
-
-				} else {
-					if ( $msgid_plural ) {
-						$pot_entry['msgstr'] = array_fill( 0, $nplurals, '' );
-
-					} else {
-						$pot_entry['msgstr'] = '';
-					}
-					$po_entries[] = $pot_entry;
-				}
+			if ( ! isset( $pot_entry['msgid'] ) ) {
+				continue;
 			}
+			$msgid_plural          = $pot_entry['msgid_plural'] ?? null;
+			$pot_entry['msgid_plural'] = $msgid_plural;
+			$key                   = $msgid_plural
+				? $pot_entry['msgid'] . '::PLURAL::' . $msgid_plural
+				: $pot_entry['msgid'];
+
+			$pot_entry['msgstr'] = isset( $existing_by_key[ $key ]['msgstr'] )
+				? $existing_by_key[ $key ]['msgstr']
+				: ( $msgid_plural ? array_fill( 0, $nplurals, '' ) : '' );
+
+			$po_entries[] = $pot_entry;
 		}
 
 		$is_update = true;
-
 	} else {
 		foreach ( $pot_entries as $entry ) {
-			if ( isset( $entry['msgid_plural'] ) ) {
-				$entry['msgstr'] = array_fill( 0, $nplurals, '' );
-
-			} else {
-				$entry['msgstr'] = '';
-			}
-			$po_entries[] = $entry;
+			$entry['msgstr'] = isset( $entry['msgid_plural'] ) ? array_fill( 0, $nplurals, '' ) : '';
+			$po_entries[]    = $entry;
 		}
-
-		$is_update = false;
 	}
 
-	$save_result = my_save_po_file( $po_file, $po_entries, $pot_file, $plugin_slug );
+	$save_result = my_save_po_file( $po_file, $po_entries, $pot_file, $info );
 	if ( is_wp_error( $save_result ) ) {
 		return $save_result;
 	}
@@ -1399,16 +1135,15 @@ function my_generate_po_file( $plugin_slug, $text_domain ) {
 }
 
 /**
- * Parses a PO file into an array of entries.
+ * Parses a PO file into an array of entry arrays.
  *
  * @since 1.0.0
- * @since 1.1.1 Add HTML entity decoding for msgid/msgstr.
+ * @since 1.1.1 Added HTML entity decoding for msgid/msgstr.
  *
- * @param string $po_file The path to the PO file.
- * @return array|WP_Error|false
+ * @param string $po_file Absolute path to the PO/POT file.
+ * @return array|false|WP_Error  Array of entries, false if file not found, WP_Error on read failure.
  */
 function my_parse_po_file( $po_file ) {
-
 	if ( ! my_file_exists( $po_file ) ) {
 		return false;
 	}
@@ -1418,12 +1153,11 @@ function my_parse_po_file( $po_file ) {
 		return $content;
 	}
 
-	$lines = preg_split( "/\r\n|\n|\r/", $content );
-
-	$entries     = array();
-	$entry       = array();
-	$state       = null;
-	$current_key = null;
+	$lines   = preg_split( "/\r\n|\n|\r/", $content );
+	$entries = array();
+	$entry   = array();
+	$state   = null;
+	$cur_key = null;
 
 	foreach ( $lines as $line ) {
 		$line = trim( $line );
@@ -1432,9 +1166,9 @@ function my_parse_po_file( $po_file ) {
 			if ( ! empty( $entry ) && isset( $entry['msgid'] ) ) {
 				$entries[] = $entry;
 			}
-			$entry       = array();
-			$state       = null;
-			$current_key = null;
+			$entry   = array();
+			$state   = null;
+			$cur_key = null;
 			continue;
 		}
 
@@ -1442,63 +1176,52 @@ function my_parse_po_file( $po_file ) {
 			continue;
 		}
 
-		if ( preg_match( '/^msgid\s+"(.*)"$/', $line, $matches ) ) {
-			$entry['msgid'] = $matches[1];
-			$current_key    = 'msgid';
-			$state          = 'msgid';
+		if ( preg_match( '/^msgid\s+"(.*)"$/', $line, $m ) ) {
+			$entry['msgid'] = $m[1];
+			$state = $cur_key = 'msgid';
 			continue;
 		}
-
-		if ( preg_match( '/^msgid_plural\s+"(.*)"$/', $line, $matches ) ) {
-			$entry['msgid_plural'] = $matches[1];
-			$current_key           = 'msgid_plural';
-			$state                 = 'msgid_plural';
+		if ( preg_match( '/^msgid_plural\s+"(.*)"$/', $line, $m ) ) {
+			$entry['msgid_plural'] = $m[1];
+			$state = $cur_key = 'msgid_plural';
 			continue;
 		}
-
-		if ( preg_match( '/^msgstr\[(\d+)\]\s+"(.*)"$/', $line, $matches ) ) {
-			$index = (int) $matches[1];
-
+		if ( preg_match( '/^msgstr\[(\d+)\]\s+"(.*)"$/', $line, $m ) ) {
+			$index = (int) $m[1];
 			if ( ! isset( $entry['msgstr'] ) || ! is_array( $entry['msgstr'] ) ) {
 				$entry['msgstr'] = array();
 			}
-
-			$entry['msgstr'][ $index ] = $matches[2];
-			$current_key               = "msgstr_{$index}";
-			$state                     = 'msgstr';
+			$entry['msgstr'][ $index ] = $m[2];
+			$state   = 'msgstr';
+			$cur_key = "msgstr_{$index}";
+			continue;
+		}
+		if ( preg_match( '/^msgstr\s+"(.*)"$/', $line, $m ) ) {
+			$entry['msgstr'] = $m[1];
+			$state = $cur_key = 'msgstr';
+			continue;
+		}
+		if ( preg_match( '/^msgctxt\s+"(.*)"$/', $line, $m ) ) {
+			$entry['msgctxt'] = $m[1];
+			$cur_key          = 'msgctxt';
 			continue;
 		}
 
-		if ( preg_match( '/^msgstr\s+"(.*)"$/', $line, $matches ) ) {
-			$entry['msgstr'] = $matches[1];
-			$current_key     = 'msgstr';
-			$state           = 'msgstr';
-			continue;
-		}
-
-		if ( preg_match( '/^msgctxt\s+"(.*)"$/', $line, $matches ) ) {
-			$entry['msgctxt'] = $matches[1];
-			$current_key      = 'msgctxt';
-			continue;
-		}
-
-		if ( $current_key && preg_match( '/^"(.*)"$/', $line, $m ) ) {
-			$content_to_add = $m[1];
-
+		// Continuation line (multi-line string).
+		if ( $cur_key && preg_match( '/^"(.*)"$/', $line, $m ) ) {
+			$chunk = $m[1];
 			if ( 'msgstr' === $state && is_array( $entry['msgstr'] ) ) {
-				$index                      = (int) substr( $current_key, strrpos( $current_key, '_' ) + 1 );
-				$entry['msgstr'][ $index ] .= $content_to_add;
-
+				$idx                        = (int) substr( $cur_key, strrpos( $cur_key, '_' ) + 1 );
+				$entry['msgstr'][ $idx ]   .= $chunk;
 			} elseif ( 'msgid_plural' === $state ) {
-				$entry['msgid_plural'] .= $content_to_add;
-
+				$entry['msgid_plural'] .= $chunk;
 			} else {
-				$entry[ $current_key ] .= $content_to_add;
+				$entry[ $cur_key ] .= $chunk;
 			}
-			continue;
 		}
 	}
 
+	// Flush the last entry if the file does not end with a blank line.
 	if ( ! empty( $entry ) && isset( $entry['msgid'] ) ) {
 		$entries[] = $entry;
 	}
@@ -1507,72 +1230,26 @@ function my_parse_po_file( $po_file ) {
 }
 
 /**
- * Saves an array of entries to a PO file.
+ * Serialises an array of PO entries to a PO file.
  *
  * @since 1.0.0
- *
- * @param string $po_file The path to the PO file.
- * @param array  $entries The array of translation entries.
- * @param string $pot_file The path to the POT file.
- * @param string $plugin_slug The slug of the plugin.
+ * @param string           $po_file     Absolute path to the PO file.
+ * @param array            $entries     Translation entries.
+ * @param string           $pot_file    Absolute path to the POT file (for timestamp).
+ * @param array|WP_Error   $plugin_info Result of my_get_plugin_info().
  * @return bool|WP_Error
  */
-function my_save_po_file( $po_file, $entries, $pot_file, $plugin_slug ) {
-
+function my_save_po_file( $po_file, $entries, $pot_file, $plugin_info ) {
 	$locale       = get_locale();
 	$plural_forms = my_get_plural_forms( substr( $locale, 0, 2 ) );
 
-	$plugins     = get_plugins();
-	$plugin_file = '';
-	$plugin_data = array(
-		'Name'    => 'Unknown',
-		'Version' => '',
-	);
+	$plugin_name    = ( ! is_wp_error( $plugin_info ) && isset( $plugin_info['name'] ) ) ? $plugin_info['name'] : 'Unknown';
+	$plugin_version = ( ! is_wp_error( $plugin_info ) && isset( $plugin_info['version'] ) ) ? $plugin_info['version'] : '';
+	$pot_ctime      = ( ! is_wp_error( $plugin_info ) && file_exists( $pot_file ) )
+		? gmdate( 'Y-m-d H:i:s+0000', filemtime( $pot_file ) )
+		: 'NOT FOUND';
 
-	if ( $plugin_slug ) {
-		foreach ( $plugins as $file => $data ) {
-
-			if ( strpos( $file, $plugin_slug . '/' ) === 0 ) {
-				$plugin_file = $file;
-				break;
-			}
-		}
-
-		if ( $plugin_file && isset( $plugins[ $plugin_file ] ) ) {
-			$plugin_data = $plugins[ $plugin_file ];
-		}
-	}
-
-	$header_string = 'msgid ""' . "\n" . 'msgstr ""' . "\n";
-
-	$plugin_name_decoded    = html_entity_decode( $plugin_data['Name'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-	$plugin_version_decoded = html_entity_decode( $plugin_data['Version'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-
-	$header_string .= '"Project-Id-Version: ' . addcslashes( $plugin_name_decoded, '"' ) . ' ' . addcslashes( $plugin_version_decoded, '"' ) . '\\n"' . "\n";
-	$header_string .= '"Report-Msgid-Bugs-To: \\n"' . "\n";
-
-	if ( file_exists( $pot_file ) ) {
-		$header_string .= '"POT-Creation-Date: ' . gmdate( 'Y-m-d H:i:s+0000', filemtime( $pot_file ) ) . '\\n"' . "\n";
-
-	} else {
-		$header_string .= '"POT-Creation-Date: NOT FOUND\\n"' . "\n";
-	}
-
-	$header_string .= '"PO-Revision-Date: ' . gmdate( 'Y-m-d H:i:s+0000' ) . '\\n"' . "\n";
-
-	$current_user    = wp_get_current_user();
-	$translator_name = addcslashes( $current_user->display_name, '"' );
-
-	$header_string .= '"Last-Translator: ' . $translator_name . ' <' . $current_user->user_email . '>\n"' . "\n";
-	$header_string .= '"Language-Team: \\n"' . "\n";
-	$header_string .= '"Language: ' . str_replace( '_', '-', $locale ) . '\\n"' . "\n";
-	$header_string .= '"MIME-Version: 1.0\\n"' . "\n";
-	$header_string .= '"Content-Type: text/plain; charset=UTF-8\\n"' . "\n";
-	$header_string .= '"Content-Transfer-Encoding: 8bit\\n"' . "\n";
-	$header_string .= '"Plural-Forms: ' . $plural_forms . '\\n"' . "\n";
-	$header_string .= '"X-Generator: Quick Translate POT/PO/MO\\n"' . "\n\n";
-
-	$content = $header_string;
+	$content = my_build_file_header( $plugin_name, $plugin_version, $plural_forms, $pot_ctime, $locale );
 
 	foreach ( $entries as $entry ) {
 		if ( ! isset( $entry['msgid'] ) || '' === $entry['msgid'] ) {
@@ -1583,10 +1260,9 @@ function my_save_po_file( $po_file, $entries, $pot_file, $plugin_slug ) {
 
 		if ( isset( $entry['msgid_plural'] ) && is_string( $entry['msgid_plural'] ) ) {
 			$content .= 'msgid_plural "' . $entry['msgid_plural'] . "\"\n";
-
 			if ( isset( $entry['msgstr'] ) && is_array( $entry['msgstr'] ) ) {
-				foreach ( $entry['msgstr'] as $index => $msgstr_plural ) {
-					$content .= 'msgstr[' . $index . '] "' . $msgstr_plural . "\"\n";
+				foreach ( $entry['msgstr'] as $idx => $plural_str ) {
+					$content .= 'msgstr[' . $idx . '] "' . $plural_str . "\"\n";
 				}
 			} else {
 				$content .= "msgstr[0] \"\"\n";
@@ -1594,30 +1270,23 @@ function my_save_po_file( $po_file, $entries, $pot_file, $plugin_slug ) {
 			}
 		} elseif ( isset( $entry['msgstr'] ) && is_string( $entry['msgstr'] ) ) {
 			$content .= 'msgstr "' . $entry['msgstr'] . "\"\n";
-
 		} else {
 			$content .= "msgstr \"\"\n";
 		}
+
 		$content .= "\n";
 	}
 
 	my_delete_file( $po_file );
-
-	$write_result = my_write_file_contents( $po_file, $content );
-	if ( is_wp_error( $write_result ) ) {
-		return $write_result;
-	}
-
-	return true;
+	return my_write_file_contents( $po_file, $content );
 }
 
 /**
- * Generates an MO file from a PO file.
+ * Generates an MO binary from a PO file.
  *
  * @since 1.0.0
- *
- * @param string $po_file The path to the PO file.
- * @param string $mo_file The path for the MO file.
+ * @param string $po_file Absolute path to the source PO file.
+ * @param string $mo_file Absolute path for the output MO file.
  * @return bool|WP_Error
  */
 function my_generate_mo_from_po( $po_file, $mo_file ) {
@@ -1633,7 +1302,18 @@ function my_generate_mo_from_po( $po_file, $mo_file ) {
 		return new WP_Error( 'parse_error', esc_html__( 'Failed to parse PO file.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	$mo   = '';
+	// Converts escaped sequences in a PO string to real characters.
+	$normalize = static function ( $s ) {
+		if ( null === $s ) {
+			return '';
+		}
+		return str_replace(
+			array( "\r\n", "\r", '\\n', '\\$', '\\"', "\\'" ),
+			array( "\n",   "\n", "\n",  '$',   '"',   "'"   ),
+			$s
+		);
+	};
+
 	$ids  = array();
 	$strs = array();
 
@@ -1642,114 +1322,81 @@ function my_generate_mo_from_po( $po_file, $mo_file ) {
 			continue;
 		}
 
-		$normalize = function ( $s ) {
-			if ( null === $s ) {
-				return '';
-			}
+		$msgid      = $normalize( $entry['msgid'] );
+		$has_plural = isset( $entry['msgid_plural'] ) && is_string( $entry['msgid_plural'] ) && '' !== $entry['msgid_plural'];
 
-			$s = str_replace( array( "\r\n", "\r" ), "\n", $s );
-			$s = str_replace( '\\n', "\n", $s );
-			$s = str_replace( '\\$', '$', $s );
-			$s = str_replace( '\\"', '"', $s );
+		$ids[] = $has_plural ? $msgid . "\0" . $normalize( $entry['msgid_plural'] ) : $msgid;
 
-			return $s;
-		};
-
-		$msgid = $normalize( $entry['msgid'] );
-
-		if ( isset( $entry['msgid_plural'] ) && is_string( $entry['msgid_plural'] ) && '' !== $entry['msgid_plural'] ) {
-			$msgid_plural = $normalize( $entry['msgid_plural'] );
-			$ids[]        = $msgid . "\0" . $msgid_plural;
-		} else {
-			$ids[] = $msgid;
-		}
-
+		// Header entry (empty msgid).
 		if ( '' === $msgid ) {
-			$strs[] = ( isset( $entry['msgstr'] ) && is_string( $entry['msgstr'] ) ) ? $normalize( $entry['msgstr'] ) : '';
+			$strs[] = isset( $entry['msgstr'] ) && is_string( $entry['msgstr'] ) ? $normalize( $entry['msgstr'] ) : '';
 			continue;
 		}
 
-		if ( isset( $entry['msgid_plural'] ) && is_string( $entry['msgid_plural'] ) && '' !== $entry['msgid_plural'] ) {
-
-			if ( isset( $entry['msgstr'] ) && is_array( $entry['msgstr'] ) ) {
-				$plural_strs = array();
-
-				foreach ( $entry['msgstr'] as $form ) {
-					$normalized_form = $normalize( $form );
-					$plural_strs[]   = ( is_string( $normalized_form ) && '' !== $normalized_form ) ? $normalized_form : $msgid;
-				}
-
-				$strs[] = implode( "\0", $plural_strs );
-
-			} else {
-				$strs[] = $msgid;
+		if ( $has_plural && isset( $entry['msgstr'] ) && is_array( $entry['msgstr'] ) ) {
+			$plural_strs = array();
+			foreach ( $entry['msgstr'] as $form ) {
+				$n             = $normalize( $form );
+				$plural_strs[] = ( is_string( $n ) && '' !== $n ) ? $n : $msgid;
 			}
+			$strs[] = implode( "\0", $plural_strs );
 		} else {
 			$raw    = isset( $entry['msgstr'] ) && is_string( $entry['msgstr'] ) ? $entry['msgstr'] : '';
 			$raw    = $normalize( $raw );
-			$strs[] = ( '' !== $raw ) ? $raw : $msgid;
+			$strs[] = '' !== $raw ? $raw : $msgid;
 		}
 	}
 
+	// Build MO binary.
 	$id_count = count( $ids );
 	$offsets  = 7 * 4 + $id_count * 8 * 2;
 
-	$id_table  = '';
-	$str_table = '';
-
-	$id_offsets  = array();
-	$str_offsets = array();
+	$id_table  = $str_table  = '';
+	$id_offs   = $str_offs   = array();
 
 	foreach ( $ids as $id ) {
-		$id_offsets[] = strlen( $id_table );
-		$id_table    .= $id . "\0";
+		$id_offs[] = strlen( $id_table );
+		$id_table .= $id . "\0";
 	}
-
 	foreach ( $strs as $str ) {
-		$str_offsets[] = strlen( $str_table );
-		$str_table    .= $str . "\0";
+		$str_offs[] = strlen( $str_table );
+		$str_table .= $str . "\0";
 	}
 
-	$mo  = pack( 'V', 0x950412de );
-	$mo .= pack( 'V', 0 );
-	$mo .= pack( 'V', $id_count );
-	$mo .= pack( 'V', 7 * 4 );
-	$mo .= pack( 'V', 7 * 4 + $id_count * 8 );
-	$mo .= pack( 'V', 0 );
-	$mo .= pack( 'V', 0 );
+	$mo  = pack( 'V', 0x950412de );                    // Magic.
+	$mo .= pack( 'V', 0 );                             // Revision.
+	$mo .= pack( 'V', $id_count );                     // Number of strings.
+	$mo .= pack( 'V', 7 * 4 );                         // Original strings table offset.
+	$mo .= pack( 'V', 7 * 4 + $id_count * 8 );        // Translated strings table offset.
+	$mo .= pack( 'VV', 0, 0 );                         // Hash table size + offset (unused).
 
-	foreach ( $id_offsets as $index => $offset ) {
-		$mo .= pack( 'V', strlen( $ids[ $index ] ) );
-		$mo .= pack( 'V', $offset + $offsets );
+	foreach ( $id_offs as $i => $off ) {
+		$mo .= pack( 'V', strlen( $ids[ $i ] ) );
+		$mo .= pack( 'V', $off + $offsets );
+	}
+	foreach ( $str_offs as $i => $off ) {
+		$mo .= pack( 'V', strlen( $strs[ $i ] ) );
+		$mo .= pack( 'V', $off + $offsets + strlen( $id_table ) );
 	}
 
-	foreach ( $str_offsets as $index => $offset ) {
-		$mo .= pack( 'V', strlen( $strs[ $index ] ) );
-		$mo .= pack( 'V', $offset + $offsets + strlen( $id_table ) );
-	}
-
-	$mo .= $id_table;
-	$mo .= $str_table;
+	$mo .= $id_table . $str_table;
 
 	my_delete_file( $mo_file );
-
-	$write_result = my_write_file_contents( $mo_file, $mo );
-	if ( is_wp_error( $write_result ) ) {
-		return $write_result;
-	}
-
-	return true;
+	return my_write_file_contents( $mo_file, $mo );
 }
 
+// ---------------------------------------------------------------------------
+// Plural-forms map
+// ---------------------------------------------------------------------------
+
 /**
- * Determines the plural form rule.
+ * Returns the Plural-Forms header value for a given two-letter language code.
  *
- * @param string $lang_code The language code (e.g., 'ja', 'en').
- * @return string The Plural-Forms string for the PO file header.
+ * @param string $lang_code Two-letter language code (e.g. 'ja', 'en').
+ * @return string
  */
 function my_get_plural_forms( $lang_code ) {
-
-	$plural_forms_map = array(
+	static $map = array(
 		'af'  => 'nplurals=2; plural=(n != 1);',
 		'ak'  => 'nplurals=2; plural=(n > 1);',
 		'am'  => 'nplurals=2; plural=(n > 1);',
@@ -1835,22 +1482,7 @@ function my_get_plural_forms( $lang_code ) {
 		'zh'  => 'nplurals=1; plural=0;',
 	);
 
-	return isset( $plural_forms_map[ $lang_code ] ) ? $plural_forms_map[ $lang_code ] : 'nplurals=2; plural=(n != 1);';
+	return $map[ $lang_code ] ?? 'nplurals=2; plural=(n != 1);';
 }
 
 require_once plugin_dir_path( __FILE__ ) . 'po-auto-fill-helper.php';
-
-register_uninstall_hook( __FILE__, 'po_auto_full_helper_uninstall' );
-/**
- * Uninstall handler for the Auto Translator plugin.
- *
- * Deletes plugin-related options from the database.
- *
- * @return void
- */
-function po_auto_full_helper_uninstall() {
-
-	delete_option( 'auto_translator_api_service' );
-	delete_option( 'auto_translator_google_key' );
-	delete_option( 'auto_translator_deepl_key' );
-}
