@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 2.2.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-07 03:41:40+0000\n"
-"PO-Revision-Date: 2026-04-07 03:41:40+0000\n"
+"POT-Creation-Date: 2026-06-24 10:54:15+0000\n"
+"PO-Revision-Date: 2026-06-24 10:54:15+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: \n"
@@ -50,9 +50,6 @@ msgid "Select Translation API:"
 msgstr ""
 
 msgid "Google API Key:"
-msgstr ""
-
-msgid "Save Key"
 msgstr ""
 
 msgid "DeepL API Key:"
@@ -124,9 +121,6 @@ msgstr ""
 msgid "PO file is not writable. Check file permissions."
 msgstr ""
 
-msgid "Failed to write to PO file."
-msgstr ""
-
 msgid "%s string(s) translated and saved to PO file."
 msgstr ""
 
@@ -170,6 +164,9 @@ msgid "Failed to retrieve operation result."
 msgstr ""
 
 msgid "Failed to communicate with the server."
+msgstr ""
+
+msgid "Save Key"
 msgstr ""
 
 msgid "Fetching untranslated strings and calling API..."
@@ -304,9 +301,6 @@ msgstr ""
 msgid "PO file not found. Please generate the PO file first."
 msgstr ""
 
-msgid "Are you sure you want to delete this translation entry? This will be permanently removed when you save."
-msgstr ""
-
 msgid "POT file not found."
 msgstr ""
 
@@ -325,7 +319,7 @@ msgstr ""
 msgid "1. Generate POT file"
 msgstr ""
 
-msgid "Generates the latest POT file based on the selected plugin\'s source code."
+msgid "Generates the latest POT file based on the selected plugin's source code."
 msgstr ""
 
 msgid "Generate POT"
@@ -364,9 +358,6 @@ msgstr ""
 msgid "Download MO"
 msgstr ""
 
-msgid "Save Changes and Generate MO"
-msgstr ""
-
 msgid "Yes"
 msgstr ""
 
@@ -376,7 +367,16 @@ msgstr ""
 msgid "Failed to parse PO file."
 msgstr ""
 
-msgid "This plural form is not used by your current language settings (nplurals: %d)."
+msgid "Save Changes and Generate MO"
+msgstr ""
+
+msgid "Context:"
+msgstr ""
+
+msgid "msgstr[%1$d] is not used by your language (nplurals=%2$d)."
+msgstr ""
+
+msgid "msgstr[%1$d] is required by your language (nplurals=%2$d) but not defined in the POT file (nplurals=2). Please enter the translation here."
 msgstr ""
 
 msgid "WP_Filesystem could not be initialized. Please check your file permissions or credentials."

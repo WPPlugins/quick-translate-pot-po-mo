@@ -16,7 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * (Hidden) Admin Page Registration
+ * Registers a hidden admin submenu page for the auto-translator tool.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_register_hidden_page() {
 
@@ -32,7 +35,10 @@ function auto_translator_register_hidden_page() {
 add_action( 'admin_menu', 'auto_translator_register_hidden_page' );
 
 /**
- * Initializes default settings if they don't exist.
+ * Initialises default plugin options if they have not been set yet.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_settings_init() {
 
@@ -42,10 +48,11 @@ function auto_translator_settings_init() {
 }
 add_action( 'admin_init', 'auto_translator_settings_init' );
 
-// Filesystem initialization is handled by my_init_filesystem() defined in the main plugin file.
-
 /**
- * Displays the main settings page.
+ * Renders the PO Auto Fill settings and translation preview page.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_settings_page() {
 
@@ -69,16 +76,7 @@ function auto_translator_settings_page() {
 					<td>
 						<select name="plugin_select" id="plugin_select" class="regular-text">
 							<option value="">-- <?php esc_html_e( 'Select a Plugin', 'quick-translate-pot-po-mo' ); ?> --</option>
-							<?php
-							if ( function_exists( 'get_plugins' ) ) {
-								$installed_plugins = get_plugins();
-								// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plugin_basename is safe, plugin name is escaped.
-								foreach ( $installed_plugins as $path => $plugin ) {
-									$folder = explode( '/', $path )[0];
-						echo '<option value="' . esc_attr( $folder ) . '">' . esc_html( $plugin['Name'] ) . '</option>';
-								}
-							}
-							?>
+							<?php quick_translate_plugin_select_options(); ?>
 						</select>
 						<p class="description">
 							<?php
@@ -141,7 +139,10 @@ function auto_translator_settings_page() {
 }
 
 /**
- * AJAX handler for saving API keys.
+ * AJAX handler: saves the selected translation API key to the database.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_ajax_save_key() {
 
@@ -172,7 +173,10 @@ function auto_translator_ajax_save_key() {
 add_action( 'wp_ajax_auto_translator_save_key', 'auto_translator_ajax_save_key' );
 
 /**
- * AJAX handler for translation preview.
+ * AJAX handler: translates untranslated PO entries and returns a preview table.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_ajax_preview() {
 
@@ -189,19 +193,16 @@ function auto_translator_ajax_preview() {
 	$locale      = get_locale();
 	$target_lang = substr( $locale, 0, 2 );
 
-	if ( empty( $plugin_path ) || empty( $api_key ) || ( 'google' !== $api_service && 'deepl' !== $api_service ) ) {
-		if ( empty( $plugin_path ) ) {
-			wp_send_json_error( array( 'message' => __( 'Plugin is not selected.', 'quick-translate-pot-po-mo' ) ) );
-		}
-		if ( empty( $api_key ) ) {
-			wp_send_json_error( array( 'message' => __( 'API key is not entered.', 'quick-translate-pot-po-mo' ) ) );
-		}
-		if ( 'google' !== $api_service && 'deepl' !== $api_service ) {
-			wp_send_json_error( array( 'message' => __( 'Invalid API service specified.', 'quick-translate-pot-po-mo' ) ) );
-		}
+	if ( empty( $plugin_path ) ) {
+		wp_send_json_error( array( 'message' => __( 'Plugin is not selected.', 'quick-translate-pot-po-mo' ) ) );
+	}
+	if ( empty( $api_key ) ) {
+		wp_send_json_error( array( 'message' => __( 'API key is not entered.', 'quick-translate-pot-po-mo' ) ) );
+	}
+	if ( 'google' !== $api_service && 'deepl' !== $api_service ) {
+		wp_send_json_error( array( 'message' => __( 'Invalid API service specified.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
-	// Resolve plugin slug and text domain using the shared helper.
 	$plugin_slug = explode( '/', $plugin_path )[0];
 	$plugin_info = my_get_plugin_info( $plugin_slug );
 	if ( is_wp_error( $plugin_info ) ) {
@@ -228,58 +229,35 @@ function auto_translator_ajax_preview() {
 		);
 	}
 
-	preg_match_all(
-		'/
-		^msgid\s+((?:"(?:[^"\\\\]|\\\\.)*"\s*)+)\s* # 1: msgid block (Capture Group 1)
-		(?:
-			\nmsgid_plural\s+((?:"(?:[^"\\\\]|\\\\.)*"\s*)+) # 2: msgid_plural block (Capture Group 2, optional)
-		)?
-		\nmsgstr(?:\s*\[\d+\])?\s+""                         # Check for un-translated msgstr ("" or msgstr[0] "")
-		/msx',
-		$po_content,
-		$matches,
-		PREG_SET_ORDER
-	);
-
+	$parsed               = mmpt_robust_parse_po_file( $po_content );
 	$untranslated_strings = array();
 
-	foreach ( $matches as $match ) {
+	foreach ( $parsed['entries'] as $entry ) {
+		$cleaned_msgid = mmpt_unescape_po( $entry['msgid'] );
 
-		$msgid_raw_block        = $match[1] ?? '';
-		$msgid_plural_raw_block = $match[2] ?? '';
+		if ( '' === $cleaned_msgid ) {
+			continue;
+		}
 
-		$cleaned_msgid = '';
-		if ( ! empty( $msgid_raw_block ) ) {
-			preg_match_all( '/"((?:[^"\\\\]|\\\\.)*)"/', $msgid_raw_block, $segments );
+		if ( null !== $entry['msgid_plural'] ) {
+			$cleaned_msgid_plural = mmpt_unescape_po( $entry['msgid_plural'] );
 
-			if ( ! empty( $segments[1] ) ) {
-				foreach ( $segments[1] as $segment ) {
-					$cleaned_msgid .= $segment;
+			if ( isset( $entry['msgstr'][0] ) && '' === $entry['msgstr'][0] ) {
+				$untranslated_strings[ $cleaned_msgid ] = '';
+			}
+			foreach ( $entry['msgstr'] as $idx => $str ) {
+				if ( $idx > 0 && '' === $str && '' !== $cleaned_msgid_plural ) {
+					$untranslated_strings[ $cleaned_msgid_plural ] = '';
+					break;
 				}
 			}
-			$cleaned_msgid = stripcslashes( $cleaned_msgid );
-		}
-
-		$cleaned_msgid_plural = '';
-		if ( ! empty( $msgid_plural_raw_block ) ) {
-			preg_match_all( '/"((?:[^"\\\\]|\\\\.)*)"/', $msgid_plural_raw_block, $segments_plural );
-
-			if ( ! empty( $segments_plural[1] ) ) {
-				foreach ( $segments_plural[1] as $segment ) {
-					$cleaned_msgid_plural .= $segment;
-				}
+		} else {
+			if ( isset( $entry['msgstr'][0] ) && '' === $entry['msgstr'][0] ) {
+				$untranslated_strings[ $cleaned_msgid ] = '';
 			}
-			$cleaned_msgid_plural = stripcslashes( $cleaned_msgid_plural );
-		}
-
-		if ( '' !== $cleaned_msgid ) {
-			$untranslated_strings[ $cleaned_msgid ] = '';
-		}
-
-		if ( '' !== $cleaned_msgid_plural ) {
-			$untranslated_strings[ $cleaned_msgid_plural ] = '';
 		}
 	}
+
 	$strings_to_translate = array_keys( $untranslated_strings );
 
 	if ( empty( $strings_to_translate ) ) {
@@ -295,8 +273,7 @@ function auto_translator_ajax_preview() {
 
 	$translated_pairs = auto_translator_call_api( $api_service, $api_key, $strings_to_translate, $target_lang );
 	if ( is_wp_error( $translated_pairs ) ) {
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		wp_send_json_error( array( 'message' => __( 'API communication error: ', 'quick-translate-pot-po-mo' ) . $translated_pairs->get_error_message() ) );
+		wp_send_json_error( array( 'message' => __( 'API communication error: ', 'quick-translate-pot-po-mo' ) . $translated_pairs->get_error_message() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Output is JSON-encoded by wp_send_json_error; no direct HTML output.
 	}
 
 	$preview_html  = '<table class="wp-list-table widefat fixed striped">';
@@ -306,9 +283,12 @@ function auto_translator_ajax_preview() {
 	$preview_html .= '</tr></thead><tbody>';
 
 	foreach ( $translated_pairs as $original => $translation ) {
+		$orig_display  = strtr( $original, array( "\n" => '\\n' ) );
+		$trans_display = strtr( $translation, array( "\n" => '\\n' ) );
+
 		$preview_html .= '<tr>';
-		$preview_html .= '<td class="original-string" style="white-space: pre-wrap;">' . esc_html( str_replace( "\n", '\n', $original ) ) . '</td>';
-		$preview_html .= '<td class="translated-string" style="white-space: pre-wrap;" data-original="' . esc_attr( str_replace( "\n", '\n', $original ) ) . '">' . esc_html( str_replace( "\n", '\\n', $translation ) ) . '</td>';
+		$preview_html .= '<td class="original-string" style="white-space: pre-wrap;">' . esc_html( $orig_display ) . '</td>';
+		$preview_html .= '<td class="translated-string" style="white-space: pre-wrap;" data-original="' . esc_attr( $orig_display ) . '">' . esc_html( $trans_display ) . '</td>';
 		$preview_html .= '</tr>';
 	}
 
@@ -329,7 +309,10 @@ function auto_translator_ajax_preview() {
 add_action( 'wp_ajax_auto_translator_preview', 'auto_translator_ajax_preview' );
 
 /**
- * AJAX handler for saving translations to the PO file.
+ * AJAX handler: writes the confirmed translation results back into the PO file.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_ajax_save() {
 
@@ -339,21 +322,26 @@ function auto_translator_ajax_save() {
 		wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
-	$po_file_path = isset( $_POST['po_file_path'] ) ? sanitize_text_field( wp_unslash( $_POST['po_file_path'] ) ) : '';
+	// Use wp_normalize_path() for consistent separators before validation.
+	// sanitize_text_field() is intentionally skipped here: it strips characters that are
+	// valid in filesystem paths (e.g. dots, special chars in dir names), which would break
+	// the path string. Security is enforced below via realpath() + WP_CONTENT_DIR boundary check.
+	$po_file_path_raw = isset( $_POST['po_file_path'] ) ? wp_unslash( $_POST['po_file_path'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$po_file_path     = wp_normalize_path( $po_file_path_raw );
 
-	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON-decoded into an array; sanitize_text_field() would corrupt the JSON.
 	$translated_data = isset( $_POST['translated_data'] ) ? json_decode( wp_unslash( $_POST['translated_data'] ), true ) : array();
 
 	if ( empty( $po_file_path ) ) {
 		wp_send_json_error( array( 'message' => __( 'Invalid file path.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
-	if ( false === strpos( $po_file_path, WP_CONTENT_DIR ) ) {
+	if ( false === strpos( $po_file_path, wp_normalize_path( WP_CONTENT_DIR ) ) ) {
 		wp_send_json_error( array( 'message' => __( 'Invalid file path: Must be within wp-content.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
 	$resolved_path = realpath( $po_file_path );
-	if ( false === $resolved_path || false === strpos( $resolved_path, realpath( WP_CONTENT_DIR ) ) ) {
+	if ( false === $resolved_path || false === strpos( wp_normalize_path( $resolved_path ), wp_normalize_path( realpath( WP_CONTENT_DIR ) ) ) ) {
 		wp_send_json_error( array( 'message' => __( 'Invalid file path: Security check failed.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
@@ -361,7 +349,10 @@ function auto_translator_ajax_save() {
 		wp_send_json_error( array( 'message' => __( 'PO file does not exist or is not readable.', 'quick-translate-pot-po-mo' ) ) );
 	}
 
-	my_init_filesystem();
+	$init = my_init_filesystem();
+	if ( is_wp_error( $init ) ) {
+		wp_send_json_error( array( 'message' => esc_html( $init->get_error_message() ) ) );
+	}
 	global $wp_filesystem;
 
 	if ( ! $wp_filesystem->is_writable( $resolved_path ) ) {
@@ -372,8 +363,8 @@ function auto_translator_ajax_save() {
 		);
 	}
 
-	$po_content = $wp_filesystem->get_contents( $resolved_path );
-	if ( false === $po_content || '' === $po_content ) {
+	$po_content = my_read_file_contents( $resolved_path );
+	if ( is_wp_error( $po_content ) || '' === $po_content ) {
 		wp_send_json_error(
 			array(
 				'message' => __( 'Failed to read PO file.', 'quick-translate-pot-po-mo' ),
@@ -381,79 +372,82 @@ function auto_translator_ajax_save() {
 		);
 	}
 
-	$new_po_content = $po_content;
-	$count          = 0;
+	$parsed       = mmpt_robust_parse_po_file( $po_content );
+	$lines        = $parsed['lines'];
+	$line_count   = count( $lines );
+	$line_actions = array();
+	$count        = 0;
 
-	$nplurals = 2;
-	if ( preg_match( '/"Plural-Forms:\s*nplurals=(\d+);/', $po_content, $m_np ) ) {
-		$nplurals = max( 1, (int) $m_np[1] );
-	}
+	foreach ( $parsed['entries'] as $entry ) {
+		$cleaned_msgid = mmpt_unescape_po( $entry['msgid'] );
+		if ( '' === $cleaned_msgid ) {
+			continue;
+		}
 
-	$pattern = '/
-		(
-			(?:^[#][^\n]*\n)*                                   # Comment (Optional)
-			msgid\s+(?:"(?:[^"\\\\]|\\\\.)*"(?:\s*"\s*)*)       # msgid
-			(?:\nmsgid_plural\s+(?:"(?:[^"\\\\]|\\\\.)*"(?:\s*"\s*)*))? # plural
-			(?:\nmsgstr(?:\[\d+\])?\s+"")+                      # Empty msgstr entries
-		)
-	/mx';
+		$entry_counted = false;
 
-	if ( preg_match_all( $pattern, $po_content, $matches ) ) {
-		foreach ( $matches[1] as $full_entry_block ) {
-			preg_match( '/msgid\s+((?:"(?:[^"\\\\]|\\\\.)*"(?:\s*"\s*)*))/', $full_entry_block, $m_id );
-			$msgid = '';
-			if ( ! empty( $m_id[1] ) ) {
-				preg_match_all( '/"((?:[^"\\\\]|\\\\.)*)"/', $m_id[1], $seg );
-				$msgid = stripcslashes( implode( '', $seg[1] ) );
-			}
-
-			$is_plural    = strpos( $full_entry_block, 'msgid_plural' ) !== false;
-			$msgid_plural = '';
-			if ( $is_plural && preg_match( '/msgid_plural\s+((?:"(?:[^"\\\\]|\\\\.)*"(?:\s*"\s*)*))/', $full_entry_block, $m_pl ) ) {
-				preg_match_all( '/"((?:[^"\\\\]|\\\\.)*)"/', $m_pl[1], $segp );
-				$msgid_plural = stripcslashes( implode( '', $segp[1] ) );
-			}
-
-			$translated_singular = $translated_data[ $msgid ] ?? null;
-			$translated_plural   = $is_plural ? ( $translated_data[ $msgid_plural ] ?? null ) : null;
-			if ( null === $translated_singular ) {
+		foreach ( $entry['msgstr_lines'] as $idx => $line_indices ) {
+			if ( empty( $line_indices ) ) {
 				continue;
 			}
 
-			$index           = 0;
-			$new_entry_block = preg_replace_callback(
-				'/msgstr(?:\[(\d+)\])?\s+""/',
-				function () use ( &$index, $translated_singular, $translated_plural, $nplurals, &$count, $is_plural ) {
-					$translation = ( 0 === $index ) ? $translated_singular : ( $translated_plural ?? $translated_singular );
+			$source_text = ( 0 === $idx ) ? $cleaned_msgid : mmpt_unescape_po( $entry['msgid_plural'] );
+			if ( empty( $source_text ) ) {
+				continue;
+			}
 
-					if ( '' !== $translation ) {
+			if ( isset( $translated_data[ $source_text ] ) && '' !== $translated_data[ $source_text ] ) {
+				$translation         = $translated_data[ $source_text ];
+				$escaped_translation = mmpt_escape_po( $translation );
 
-						$count++;
-					}
+				$first_line_index = $line_indices[0];
+				$is_plural        = null !== $entry['msgid_plural'];
 
-					$translation = str_replace( "\n", '\\n', $translation );
+				if ( $is_plural ) {
+					$line_actions[ $first_line_index ] = array(
+						'action' => 'replace',
+						'value'  => 'msgstr[' . $idx . '] "' . $escaped_translation . '"',
+					);
+				} else {
+					$line_actions[ $first_line_index ] = array(
+						'action' => 'replace',
+						'value'  => 'msgstr "' . $escaped_translation . '"',
+					);
+				}
 
-					if ( $is_plural ) {
-						$line = 'msgstr[' . $index . '] "' . str_replace( '"', '\"', $translation ) . '"';
-						$index++;
+				$indices_count = count( $line_indices );
+				for ( $k = 1; $k < $indices_count; $k++ ) {
+					$line_actions[ $line_indices[ $k ] ] = array(
+						'action' => 'delete',
+					);
+				}
 
-					} else {
-						$line = 'msgstr "' . str_replace( '"', '\"', $translation ) . '"';
-					}
-
-					return $line;
-				},
-				$full_entry_block
-			);
-
-			$new_po_content = str_replace( $full_entry_block, $new_entry_block, $new_po_content );
+				if ( ! $entry_counted ) {
+					$count++;
+					$entry_counted = true;
+				}
+			}
 		}
 	}
 
-	if ( ! $wp_filesystem->put_contents( $resolved_path, $new_po_content, FS_CHMOD_FILE ) ) {
+	$new_lines = array();
+	for ( $i = 0; $i < $line_count; $i++ ) {
+		if ( isset( $line_actions[ $i ] ) ) {
+			if ( 'replace' === $line_actions[ $i ]['action'] ) {
+				$new_lines[] = $line_actions[ $i ]['value'];
+			}
+		} else {
+			$new_lines[] = $lines[ $i ];
+		}
+	}
+
+	$new_po_content = implode( "\n", $new_lines );
+
+	$write_result = my_write_file_contents( $resolved_path, $new_po_content );
+	if ( is_wp_error( $write_result ) ) {
 		wp_send_json_error(
 			array(
-				'message' => __( 'Failed to write to PO file.', 'quick-translate-pot-po-mo' ),
+				'message' => esc_html( $write_result->get_error_message() ),
 			)
 		);
 	}
@@ -470,12 +464,13 @@ add_action( 'wp_ajax_auto_translator_save', 'auto_translator_ajax_save' );
 /**
  * Calls the selected translation API (Google or DeepL) with retries and handles string protection.
  *
- * @param string $service The API service ('google' or 'deepl').
- * @param string $key     The API key.
- * @param array  $strings Array of strings to translate.
- * @param string $target  The target language code (e.g., 'ja').
- * @param bool   $is_free Whether the DeepL Free API should be used.
- * @return array|WP_Error Translated string pairs or WP_Error on failure.
+ * @since 1.1.0
+ * @param  string $service The API service ('google' or 'deepl').
+ * @param  string $key     The API key.
+ * @param  array  $strings Array of strings to translate.
+ * @param  string $target  The target language code (e.g., 'ja').
+ * @param  bool   $is_free Whether to use the DeepL Free API endpoint.
+ * @return array|WP_Error Translated string pairs keyed by original, or WP_Error on failure.
  */
 function auto_translator_call_api( $service, $key, $strings, $target, $is_free = false ) {
 
@@ -483,7 +478,7 @@ function auto_translator_call_api( $service, $key, $strings, $target, $is_free =
 		return new WP_Error( 'invalid_params', __( 'Service, key, or target strings are missing.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	if ( strtolower( $service ) === 'deepl' && false === $is_free ) {
+	if ( 'deepl' === strtolower( $service ) && false === $is_free ) {
 		$is_free = strpos( $key, ':fx' ) !== false;
 	}
 
@@ -493,20 +488,14 @@ function auto_translator_call_api( $service, $key, $strings, $target, $is_free =
 
 	foreach ( $strings as $original ) {
 		$escaped = $original;
-		$escaped = str_replace( '\"', '#-QUOTE-&', $escaped );
+		// Protect printf-style placeholders from being mangled by translation APIs.
 		// phpcs:ignore WordPress.PHP.PregFunctions.UncheckedReturnValue -- Value is checked by $escaped variable assignment.
 		$escaped = preg_replace( '/%(\d+\$)?(s|d)/ui', '<x>%\\1\\2</x>', $escaped );
-		$escaped = str_replace( '<x>%%</x>', '%%', $escaped );
+		$escaped = strtr( $escaped, array( '<x>%%</x>' => '%%' ) );
 
 		$escaped_strings[ $original ] = $escaped;
 	}
 
-	/**
-	 * Helper closure for making HTTP calls with exponential backoff retries.
-	 *
-	 * @param array $args Array containing 'url' and 'http' for wp_remote_post.
-	 * @return array Result array with 'success' status, 'body', and optional 'error' or 'code'.
-	 */
 	$call_http_with_retries = function ( $args ) {
 		$max_retries = 3;
 		$delay_ms    = 500;
@@ -606,12 +595,8 @@ function auto_translator_call_api( $service, $key, $strings, $target, $is_free =
 			foreach ( $json['data']['translations'] as $idx => $translation_data ) {
 				$original        = $original_keys[ $idx ];
 				$translated_text = html_entity_decode( $translation_data['translatedText'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-				$translated_text = str_replace( array( '<x>', '</x>' ), '', $translated_text );
-				$translated_text = str_replace( '#-QUOTE-&', '\"', $translated_text );
-
-				if ( false !== strpos( $translated_text, '\\' ) ) {
-					$translated_text = stripslashes( $translated_text );
-				}
+				// Remove <x>...</x> tags that were added to protect printf placeholders.
+				$translated_text = preg_replace( '/<\/?x>/ui', '', $translated_text );
 
 				$all_translations[ $original ] = $translated_text;
 			}
@@ -668,12 +653,8 @@ function auto_translator_call_api( $service, $key, $strings, $target, $is_free =
 
 				$original        = $original_keys[ $idx ];
 				$translated_text = html_entity_decode( $translation_data['text'], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-				$translated_text = str_replace( array( '<x>', '</x>' ), '', $translated_text );
-				$translated_text = str_replace( '#-QUOTE-&', '\"', $translated_text );
-
-				if ( false !== strpos( $translated_text, '\\' ) ) {
-					$translated_text = stripslashes( $translated_text );
-				}
+				// Remove <x>...</x> tags that were added to protect printf placeholders.
+				$translated_text = preg_replace( '/<\/?x>/ui', '', $translated_text );
 
 				$all_translations[ $original ] = $translated_text;
 			}
@@ -689,7 +670,10 @@ function auto_translator_call_api( $service, $key, $strings, $target, $is_free =
 }
 
 /**
- * Enqueues admin scripts and localizes strings for JavaScript.
+ * Enqueues scripts and localises i18n strings for the auto-translator admin page.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_admin_scripts() {
 
@@ -746,7 +730,10 @@ function auto_translator_admin_scripts() {
 add_action( 'admin_enqueue_scripts', 'auto_translator_admin_scripts' );
 
 /**
- * Outputs the HTML structure for the modal dialog.
+ * Outputs the modal dialog HTML into the admin footer for the auto-translator page.
+ *
+ * @since 1.0.0
+ * @return void
  */
 function auto_translator_modal_html() {
 

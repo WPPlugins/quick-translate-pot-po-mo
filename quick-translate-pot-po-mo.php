@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Quick Translate POT/PO/MO
  * Description: Easily generate, edit, and apply a plugin's translation files.
- * Version: 2.2.0
+ * Version: 2.8.0
  * Author: Kasuga
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -49,9 +49,7 @@ register_uninstall_hook( __FILE__, 'quick_translate_uninstall' );
 /**
  * Deletes plugin-related options from the database on uninstall.
  *
- * Previously named po_auto_full_helper_uninstall(); centralised here
- * since this plugin owns all three options.
- *
+ * @since 1.0.0
  * @return void
  */
 function quick_translate_uninstall() {
@@ -139,7 +137,6 @@ function quick_translate_enqueue_assets( $hook ) {
 				'delete_mo_not_found'   => __( 'MO file not found. Nothing to delete.', 'quick-translate-pot-po-mo' ),
 				'pot_file_not_found'    => __( 'POT file not found. Please generate the POT file first.', 'quick-translate-pot-po-mo' ),
 				'po_file_not_found'     => __( 'PO file not found. Please generate the PO file first.', 'quick-translate-pot-po-mo' ),
-				'confirm_delete_row'    => __( 'Are you sure you want to delete this translation entry? This will be permanently removed when you save.', 'quick-translate-pot-po-mo' ),
 				'download_pot_error'    => __( 'POT file not found.', 'quick-translate-pot-po-mo' ),
 				'download_po_error'     => __( 'PO file not found.', 'quick-translate-pot-po-mo' ),
 				'download_mo_error'     => __( 'MO file not found.', 'quick-translate-pot-po-mo' ),
@@ -256,9 +253,6 @@ function quick_translate_page() {
 				<?php wp_nonce_field( 'quick_translate_action' ); ?>
 				<input type="hidden" name="plugin_slug" id="mmpt-plugin-slug" value="">
 				<div id="mmpt-po-table-wrap"></div>
-				<p style="display: flex; gap: 10px;">
-					<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Changes and Generate MO', 'quick-translate-pot-po-mo' ); ?></button>
-				</p>
 			</form>
 		</div>
 		<div id="mmpt-modal" class="mmpt-modal" style="display:none;">
@@ -285,9 +279,7 @@ function quick_translate_page() {
 /**
  * Shared AJAX guard: verifies capability + nonce, then returns the plugin slug.
  *
- * Eliminates the six-fold duplication of the same three checks across every
- * AJAX callback.  Calls wp_send_json_error() and exits on any failure.
- *
+ * @since 1.0.0
  * @return string Sanitized plugin slug from $_POST.
  */
 function mmpt_verify_ajax_request() {
@@ -310,6 +302,7 @@ function mmpt_verify_ajax_request() {
 /**
  * Shared download guard: verifies capability + nonce, then returns the plugin slug.
  *
+ * @since 1.1.0
  * @return string Sanitized plugin slug from $_GET.
  */
 function mmpt_verify_download_request() {
@@ -332,8 +325,9 @@ function mmpt_verify_download_request() {
 /**
  * Sends a file as a binary download.
  *
- * @param string $file_path Absolute path to the file to send.
- * @return void  (exits via wp_die on error or exit on success)
+ * @since 1.1.0
+ * @param  string $file_path Absolute path to the file to send.
+ * @return void
  */
 function mmpt_send_file_download( $file_path ) {
 	$contents = my_read_file_contents( $file_path );
@@ -344,7 +338,7 @@ function mmpt_send_file_download( $file_path ) {
 	header( 'Content-Type: application/octet-stream' );
 	header( 'Content-Disposition: attachment; filename="' . basename( $file_path ) . '"' );
 	header( 'Content-Length: ' . strlen( $contents ) );
-	echo $contents; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo $contents; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary file content; escaping would corrupt the download.
 	exit;
 }
 
@@ -527,6 +521,9 @@ function mmpt_load_po_callback() {
 
 	ob_start();
 	?>
+	<p style="margin-bottom: 8px;">
+		<button type="submit" class="button button-primary"><?php esc_html_e( 'Save Changes and Generate MO', 'quick-translate-pot-po-mo' ); ?></button>
+	</p>
 	<table class="widefat fixed" style="table-layout:fixed;">
 		<thead>
 			<tr class="mmpt-table-title">
@@ -539,32 +536,61 @@ function mmpt_load_po_callback() {
 			<?php foreach ( $entries as $i => $e ) : ?>
 				<?php if ( ! isset( $e['msgid'] ) || '' === $e['msgid'] ) continue; ?>
 				<?php $is_plural = ! empty( $e['msgid_plural'] ); ?>
+				<?php $has_ctx   = ! empty( $e['msgctxt'] ); ?>
 				<tr data-index="<?php echo esc_attr( $i ); ?>">
 					<td>
+						<?php if ( $has_ctx ) : ?>
+							<div class="mmpt-msgctxt-label"><?php esc_html_e( 'Context:', 'quick-translate-pot-po-mo' ); ?> <code><?php echo esc_html( $e['msgctxt'] ); ?></code></div>
+							<input type="hidden" name="msgctxt[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( mmpt_escape_po( $e['msgctxt'] ) ); ?>">
+						<?php endif; ?>
 						<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $e['msgid'] ); ?></textarea>
-						<input type="hidden" name="msgid[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( $e['msgid'] ); ?>">
+						<input type="hidden" name="msgid[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( mmpt_escape_po( $e['msgid'] ) ); ?>">
 						<?php if ( $is_plural ) : ?>
 							<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $e['msgid_plural'] ); ?></textarea>
-							<input type="hidden" name="msgid_plural[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( $e['msgid_plural'] ); ?>">
+							<input type="hidden" name="msgid_plural[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( mmpt_escape_po( $e['msgid_plural'] ) ); ?>">
 						<?php endif; ?>
 					</td>
 					<td>
+						<?php if ( $has_ctx ) : ?>
+							<div class="mmpt-msgctxt-label mmpt-msgctxt-label--hidden" aria-hidden="true"><?php esc_html_e( 'Context:', 'quick-translate-pot-po-mo' ); ?> <code><?php echo esc_html( $e['msgctxt'] ); ?></code></div>
+						<?php endif; ?>
 						<?php if ( $is_plural ) : ?>
-							<?php $msgstrs = is_array( $e['msgstr'] ) ? $e['msgstr'] : array( '' ); ?>
+							<?php
+							$msgstrs       = is_array( $e['msgstr'] ) ? $e['msgstr'] : array( '' );
+							$pot_nplurals  = 2;
+							$display_count = max( $pot_nplurals, $num_plurals );
+							while ( count( $msgstrs ) < $display_count ) {
+								$msgstrs[] = '';
+							}
+							?>
 							<?php foreach ( $msgstrs as $j => $msgstr_plural ) : ?>
 								<?php
 								$is_unused = $j >= $num_plurals;
+								$is_info   = ( $j >= $pot_nplurals ) && ( $j < $num_plurals );
 								$class     = $is_unused ? ' mmpt-disabled-plural-field' : '';
-								$title     = $is_unused ? sprintf(
-									// translators: %d: Number of plural forms used in the current language.
-									esc_attr__( 'This plural form is not used by your current language settings (nplurals: %d).', 'quick-translate-pot-po-mo' ),
-									$num_plurals
-								) : '';
+								if ( $is_unused ) {
+									$title = sprintf(
+										// translators: 1: plural form index (0-based), 2: nplurals of current locale.
+										esc_attr__( 'msgstr[%1$d] is not used by your language (nplurals=%2$d).', 'quick-translate-pot-po-mo' ),
+										$j,
+										$num_plurals
+									);
+								} elseif ( $is_info ) {
+									$title = sprintf(
+										// translators: 1: plural form index (0-based), 2: nplurals of current locale.
+										esc_attr__( 'msgstr[%1$d] is required by your language (nplurals=%2$d) but not defined in the POT file (nplurals=2). Please enter the translation here.', 'quick-translate-pot-po-mo' ),
+										$j,
+										$num_plurals
+									);
+								} else {
+									$title = '';
+								}
 								?>
-								<textarea name="msgstr_<?php echo esc_attr( $i ); ?>_<?php echo esc_attr( $j ); ?>"
+									<textarea name="msgstr_<?php echo esc_attr( $i ); ?>_<?php echo esc_attr( $j ); ?>"
 									rows="1"
 									class="widefat mmpt-textarea<?php echo $class ? ' ' . esc_attr( $class ) : ''; ?>"
-									title="<?php echo esc_attr( $title ); ?>"><?php echo esc_textarea( $msgstr_plural ); ?></textarea>
+									title="<?php echo esc_attr( $title ); ?>"
+									<?php if ( $is_unused ) : ?>readonly style="background-color: #f6f7f7; color: #a7aaad; cursor: not-allowed;"<?php endif; ?>><?php echo esc_textarea( $msgstr_plural ); ?></textarea>
 							<?php endforeach; ?>
 						<?php else : ?>
 							<textarea name="msgstr_<?php echo esc_attr( $i ); ?>" rows="1" class="mmpt-textarea"><?php echo esc_textarea( is_string( $e['msgstr'] ?? null ) ? $e['msgstr'] : '' ); ?></textarea>
@@ -611,54 +637,58 @@ function mmpt_save_po_callback() {
 		wp_send_json_error( esc_html__( 'Failed to parse PO file.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	// Index existing entries by compound key for lookup.
 	$existing_by_key = array();
 	foreach ( $entries as $entry ) {
 		if ( ! isset( $entry['msgid'] ) ) {
 			continue;
 		}
+		$ctx = $entry['msgctxt'] ?? '';
 		$key = isset( $entry['msgid_plural'] )
-			? $entry['msgid'] . '::PLURAL::' . $entry['msgid_plural']
-			: $entry['msgid'];
+			? $ctx . '::CTX::' . $entry['msgid'] . '::PLURAL::' . $entry['msgid_plural']
+			: $ctx . '::CTX::' . $entry['msgid'];
 		$existing_by_key[ $key ] = $entry;
 	}
 
-	$msgids_raw        = filter_input( INPUT_POST, 'msgid', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY ) ?: array();
-	$msgid_plurals_raw = filter_input( INPUT_POST, 'msgid_plural', FILTER_DEFAULT, FILTER_REQUIRE_ARRAY ) ?: array();
+	// Retrieve POST arrays with wp_unslash; sanitize_text_field() is skipped
+	// because the values are PO-escaped strings that are validated downstream
+	// via mmpt_unescape_po() rather than direct output.
+	$msgids_raw        = isset( $_POST['msgid'] ) && is_array( $_POST['msgid'] ) ? wp_unslash( $_POST['msgid'] ) : array();
+	$msgid_plurals_raw = isset( $_POST['msgid_plural'] ) && is_array( $_POST['msgid_plural'] ) ? wp_unslash( $_POST['msgid_plural'] ) : array();
+	$msgctxts_raw      = isset( $_POST['msgctxt'] ) && is_array( $_POST['msgctxt'] ) ? wp_unslash( $_POST['msgctxt'] ) : array();
 	$new_entries       = array();
 
-	foreach ( $msgids_raw as $i => $msgid ) {
-		if ( empty( $msgid ) ) {
+	foreach ( $msgids_raw as $i => $msgid_escaped ) {
+		if ( empty( $msgid_escaped ) ) {
 			continue;
 		}
 
-		$msgid_plural = $msgid_plurals_raw[ $i ] ?? '';
-		$is_plural    = ! empty( $msgid_plural );
+		$msgid              = mmpt_unescape_po( $msgid_escaped );
+		$msgid_plural_raw   = $msgid_plurals_raw[ $i ] ?? '';
+		$msgid_plural       = $msgid_plural_raw !== '' ? mmpt_unescape_po( $msgid_plural_raw ) : '';
+		$is_plural          = '' !== $msgid_plural;
+		$msgctxt_raw        = $msgctxts_raw[ $i ] ?? '';
+		$msgctxt            = $msgctxt_raw !== '' ? mmpt_unescape_po( $msgctxt_raw ) : '';
 
 		if ( $is_plural ) {
 			$msgstr = array();
 			for ( $j = 0; isset( $_POST[ "msgstr_{$i}_{$j}" ] ); $j++ ) {
-				$msgstr[ $j ] = preg_replace(
-					'/(?<!\\\\)"/', '\\"',
-					html_entity_decode( wp_kses_post( wp_unslash( $_POST[ "msgstr_{$i}_{$j}" ] ) ), ENT_QUOTES, 'UTF-8' )
-				);
+				$msgstr[ $j ] = wp_unslash( $_POST[ "msgstr_{$i}_{$j}" ] );
 			}
 		} else {
-			$msgstr = preg_replace(
-				'/(?<!\\\\)"/', '\\"',
-				html_entity_decode( wp_kses_post( wp_unslash( $_POST[ "msgstr_{$i}" ] ?? '' ) ), ENT_QUOTES, 'UTF-8' )
-			);
+			$msgstr = wp_unslash( $_POST[ "msgstr_{$i}" ] ?? '' );
 		}
 
-		$key   = $is_plural ? $msgid . '::PLURAL::' . $msgid_plural : $msgid;
-		$entry = $existing_by_key[ $key ] ?? array( 'msgid' => $msgid, 'msgctxt' => null, 'msgid_plural' => null );
+		$key   = $is_plural
+			? $msgctxt . '::CTX::' . $msgid . '::PLURAL::' . $msgid_plural
+			: $msgctxt . '::CTX::' . $msgid;
+		$entry = $existing_by_key[ $key ] ?? array( 'msgid' => $msgid, 'msgctxt' => $msgctxt ?: null, 'msgid_plural' => null );
 
 		$entry['msgstr']       = $msgstr;
 		$entry['msgid_plural'] = $is_plural ? $msgid_plural : null;
 		$new_entries[]         = $entry;
 	}
 
-	$res = my_save_po_file( $po_file, $new_entries, $pot_file, $info );
+	$res = my_save_po_file( $po_file, $new_entries, $pot_file, $info, true );
 	if ( is_wp_error( $res ) ) {
 		wp_send_json_error( esc_html( $res->get_error_message() ) );
 	}
@@ -879,6 +909,7 @@ function my_delete_file( $file ) {
 /**
  * Returns installed plugins, loading the admin helper if needed.
  *
+ * @since 1.0.0
  * @return array
  */
 function quick_translate_get_plugins() {
@@ -919,11 +950,12 @@ function my_get_plugin_info( $plugin_slug ) {
 /**
  * Builds a PO/POT file header block.
  *
- * @param string $plugin_name    Plugin name.
- * @param string $plugin_version Plugin version.
- * @param string $plural_forms   Value for the Plural-Forms header.
- * @param string $pot_ctime      POT creation timestamp string, or empty to use now.
- * @param string $locale         Locale code (empty string for POT files).
+ * @since 1.0.0
+ * @param  string $plugin_name    Plugin name.
+ * @param  string $plugin_version Plugin version.
+ * @param  string $plural_forms   Value for the Plural-Forms header.
+ * @param  string $pot_ctime      POT creation timestamp string, or empty to use now.
+ * @param  string $locale         Locale code (empty string for POT files).
  * @return string
  */
 function my_build_file_header( $plugin_name, $plugin_version, $plural_forms, $pot_ctime = '', $locale = '' ) {
@@ -939,10 +971,11 @@ function my_build_file_header( $plugin_name, $plugin_version, $plural_forms, $po
 
 	if ( $locale ) {
 		$user        = wp_get_current_user();
-		$translator  = addcslashes( $user->display_name, '"' );
-		$h          .= '"Last-Translator: ' . $translator . ' <' . $user->user_email . '>\n"' . "\n";
+		$translator  = mmpt_escape_po( $user->display_name );
+		$email       = mmpt_escape_po( $user->user_email );
+		$h          .= '"Last-Translator: ' . $translator . ' <' . $email . '>\\n"' . "\n";
 		$h          .= '"Language-Team: \\n"' . "\n";
-		$h          .= '"Language: ' . str_replace( '_', '-', $locale ) . '\\n"' . "\n";
+		$h          .= '"Language: ' . strtr( $locale, array( '_' => '-' ) ) . '\\n"' . "\n";
 	} else {
 		$h .= '"Last-Translator: \\n"' . "\n";
 		$h .= '"Language-Team: \\n"' . "\n";
@@ -981,16 +1014,16 @@ function my_generate_pot_file( $info ) {
 
 	$strings = array();
 
-	// Extract translatable strings from plugin header fields.
 	foreach ( array( $info['name'], $info['description'], $info['author'] ) as $raw ) {
 		if ( '' === $raw ) {
 			continue;
 		}
-		$msgid             = html_entity_decode( $raw, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		$strings[ $msgid ] = array( 'msgid' => $msgid, 'msgid_plural' => null );
+		$msgid = html_entity_decode( $raw, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		if ( ! isset( $strings[ $msgid ] ) ) {
+			$strings[ $msgid ] = array( 'msgid' => $msgid, 'msgid_plural' => null, 'msgctxt' => null );
+		}
 	}
 
-	// Source file scan.
 	$rii = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $plugin_path ) );
 	foreach ( $rii as $file ) {
 		if ( ! $file->isFile() || ! in_array( pathinfo( $file->getFilename(), PATHINFO_EXTENSION ), array( 'php', 'js', 'html', 'twig' ), true ) ) {
@@ -1001,27 +1034,190 @@ function my_generate_pot_file( $info ) {
 			continue;
 		}
 
-		// Plural forms: _n(), _nx(), etc.
-		preg_match_all(
-			'/\b(?:wp\.i18n\.)?_n(x|_noop|_nx_noop)?\s*\(\s*(\'|")((?:[^\2\\\\]|\\\\.)*?)\2\s*,\s*(\'|")((?:[^\4\\\\]|\\\\.)*?)\4/s',
-			$content, $m_plural, PREG_SET_ORDER
-		);
-		foreach ( $m_plural as $m ) {
-			$msgid        = html_entity_decode( $m[3], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-			$msgid_plural = html_entity_decode( $m[5], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-			$key          = $msgid . '::PLURAL::' . $msgid_plural;
-			$strings[ $key ] = array( 'msgid' => $msgid, 'msgid_plural' => $msgid_plural );
+		$lines        = explode( "\n", $content );
+		$clean        = array();
+		$string_table = array();
+		$in_block     = false;
+
+		foreach ( $lines as $line ) {
+			if ( $in_block ) {
+				$end = strpos( $line, '*/' );
+				if ( $end === false ) {
+					$clean[] = '';
+					continue;
+				}
+				$line     = substr( $line, $end + 2 );
+				$in_block = false;
+			}
+
+			$out         = '';
+			$len         = strlen( $line );
+			$i           = 0;
+			$in_str      = false;
+			$quote       = '';
+			$str_content = '';
+
+			while ( $i < $len ) {
+				$ch = $line[ $i ];
+
+				if ( $ch === '<' && isset( $line[ $i + 1 ] ) && $line[ $i + 1 ] === '?' && $in_str ) {
+					$in_str      = false;
+					$str_content = '';
+					$out        .= $ch;
+					$i++;
+					continue;
+				}
+
+				if ( $in_str ) {
+					if ( $ch === '\\' ) {
+						$next         = $line[ $i + 1 ] ?? '';
+						$str_content .= $ch . $next;
+						$i           += 2;
+						continue;
+					}
+					if ( $ch === $quote ) {
+						$idx            = count( $string_table );
+						$string_table[] = $str_content;
+						$out           .= $quote . '__STR_' . $idx . '__' . $quote;
+						$in_str         = false;
+						$i++;
+						continue;
+					}
+					$str_content .= $ch;
+					$i++;
+					continue;
+				}
+
+				if ( $ch === '\'' || $ch === '"' ) {
+					$in_str      = true;
+					$quote       = $ch;
+					$str_content = '';
+					$i++;
+					continue;
+				}
+
+				if ( $ch === '/' && isset( $line[ $i + 1 ] ) && $line[ $i + 1 ] === '*' ) {
+					$end = strpos( $line, '*/', $i + 2 );
+					if ( $end !== false ) {
+						$i = $end + 2;
+					} else {
+						$in_block = true;
+						break;
+					}
+					continue;
+				}
+
+				if ( $ch === '/' && isset( $line[ $i + 1 ] ) && $line[ $i + 1 ] === '/' ) {
+					break;
+				}
+
+				if ( $ch === '#' ) {
+					break;
+				}
+
+				$out .= $ch;
+				$i++;
+			}
+
+			$clean[] = $out;
 		}
 
-		// Singular forms: __(), _e(), esc_html__(), etc.
+		$content_stripped = implode( "\n", $clean );
+
+		$qs = "(?:'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\")";
+
+		$arg_val = function ( $m, $base ) use ( &$string_table ) {
+			$raw = $m[ $base ] !== '' ? $m[ $base ] : $m[ $base + 1 ];
+			if ( preg_match( '/^__STR_(\d+)__$/', $raw, $pm ) ) {
+				$raw = $string_table[ (int) $pm[1] ] ?? $raw;
+			}
+			return $raw;
+		};
+
+		$arg_is_double = function ( $m, $base ) {
+			return $m[ $base ] === '';
+		};
+
+		$interpret_php_string = function ( $str, $is_double ) {
+			if ( ! $is_double ) {
+				return strtr( $str, array( '\\\\' => '\\', "\\'" => "'" ) );
+			}
+			return preg_replace_callback(
+				'/\\\\(n|t|r|v|e|f|\\\\|\\$|"|[0-7]{1,3}|x[0-9A-Fa-f]{1,2}|u\{[0-9A-Fa-f]+\})/',
+				static function ( $em ) {
+					switch ( $em[1] ) {
+						case 'n':  return "\n";
+						case 't':  return "\t";
+						case 'r':  return "\r";
+						case 'v':  return "\v";
+						case 'e':  return "\e";
+						case 'f':  return "\f";
+						case '\\': return '\\';
+						case '$':  return '$';
+						case '"':  return '"';
+					}
+					if ( preg_match( '/^[0-7]+$/', $em[1] ) ) {
+						return chr( octdec( $em[1] ) );
+					}
+					if ( 'x' === $em[1][0] ) {
+						return chr( hexdec( substr( $em[1], 1 ) ) );
+					}
+					if ( 'u' === $em[1][0] ) {
+						$cp = hexdec( substr( $em[1], 2, -1 ) );
+						return mb_convert_encoding( pack( 'N', $cp ), 'UTF-8', 'UTF-32BE' );
+					}
+					return $em[0];
+				},
+				$str
+			);
+		};
+
 		preg_match_all(
-			'/\b(?:wp\.i18n\.)?(?:__|_e|_x|_ex|esc_html__|esc_html_e|esc_html_x|esc_attr__|esc_attr_e|esc_attr_x)\s*\(\s*(\'|")((?:[^\1\\\\]|\\\\.)*?)\1/s',
-			$content, $m_single, PREG_SET_ORDER
+			"/\\b(?:wp\\.i18n\\.)?_nx\\s*\\(\\s*{$qs}\\s*,\\s*{$qs}\\s*,\\s*[^'\"`,]+,\\s*{$qs}/s",
+			$content_stripped, $m_nx, PREG_SET_ORDER
+		);
+		foreach ( $m_nx as $m ) {
+			$msgid        = html_entity_decode( $interpret_php_string( $arg_val( $m, 1 ), $arg_is_double( $m, 1 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$msgid_plural = html_entity_decode( $interpret_php_string( $arg_val( $m, 3 ), $arg_is_double( $m, 3 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$msgctxt      = html_entity_decode( $interpret_php_string( $arg_val( $m, 5 ), $arg_is_double( $m, 5 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$key          = $msgctxt . '::CTX::' . $msgid . '::PLURAL::' . $msgid_plural;
+			$strings[ $key ] = array( 'msgid' => $msgid, 'msgid_plural' => $msgid_plural, 'msgctxt' => $msgctxt );
+		}
+
+		preg_match_all(
+			"/\\b(?:wp\\.i18n\\.)?_n(?!x)(?:_noop|_nx_noop)?\\s*\\(\\s*{$qs}\\s*,\\s*{$qs}/s",
+			$content_stripped, $m_n, PREG_SET_ORDER
+		);
+		foreach ( $m_n as $m ) {
+			$msgid        = html_entity_decode( $interpret_php_string( $arg_val( $m, 1 ), $arg_is_double( $m, 1 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$msgid_plural = html_entity_decode( $interpret_php_string( $arg_val( $m, 3 ), $arg_is_double( $m, 3 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$key          = $msgid . '::PLURAL::' . $msgid_plural;
+			if ( ! isset( $strings[ $key ] ) ) {
+				$strings[ $key ] = array( 'msgid' => $msgid, 'msgid_plural' => $msgid_plural, 'msgctxt' => null );
+			}
+		}
+
+		preg_match_all(
+			"/\\b(?:wp\\.i18n\\.)?(?:_x|_ex|esc_html_x|esc_attr_x)\\s*\\(\\s*{$qs}\\s*,\\s*{$qs}/s",
+			$content_stripped, $m_ctx, PREG_SET_ORDER
+		);
+		foreach ( $m_ctx as $m ) {
+			$msgid   = html_entity_decode( $interpret_php_string( $arg_val( $m, 1 ), $arg_is_double( $m, 1 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$msgctxt = html_entity_decode( $interpret_php_string( $arg_val( $m, 3 ), $arg_is_double( $m, 3 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$key     = $msgctxt . '::CTX::' . $msgid;
+			if ( ! isset( $strings[ $key ] ) ) {
+				$strings[ $key ] = array( 'msgid' => $msgid, 'msgid_plural' => null, 'msgctxt' => $msgctxt );
+			}
+		}
+
+		preg_match_all(
+			"/\\b(?:wp\\.i18n\\.)?(?:__|_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e)\\s*\\(\\s*{$qs}/s",
+			$content_stripped, $m_single, PREG_SET_ORDER
 		);
 		foreach ( $m_single as $m ) {
-			$msgid = html_entity_decode( $m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			$msgid = html_entity_decode( $interpret_php_string( $arg_val( $m, 1 ), $arg_is_double( $m, 1 ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 			if ( ! isset( $strings[ $msgid ] ) ) {
-				$strings[ $msgid ] = array( 'msgid' => $msgid, 'msgid_plural' => null );
+				$strings[ $msgid ] = array( 'msgid' => $msgid, 'msgid_plural' => null, 'msgctxt' => null );
 			}
 		}
 	}
@@ -1030,14 +1226,20 @@ function my_generate_pot_file( $info ) {
 		return new WP_Error( 'no_i18n_found', esc_html__( 'No internationalization functions (like __(), _e(), etc.) were found in the plugin. POT/PO files cannot be created.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	$content = my_build_file_header( $info['name'], $info['version'], my_get_plural_forms( 'en' ) );
+	$pot_nplurals = 2;
+	$content      = my_build_file_header( $info['name'], $info['version'], my_get_plural_forms( 'en' ) );
 
 	foreach ( $strings as $data ) {
-		$content .= 'msgid "' . preg_replace( '/(?<!\\\\)"/', '\\"', $data['msgid'] ) . "\"\n";
-		if ( $data['msgid_plural'] ) {
-			$content .= 'msgid_plural "' . preg_replace( '/(?<!\\\\)"/', '\\"', $data['msgid_plural'] ) . "\"\n";
-			$content .= "msgstr[0] \"\"\n";
-			$content .= "msgstr[1] \"\"\n\n";
+		if ( ! empty( $data['msgctxt'] ) ) {
+			$content .= 'msgctxt "' . mmpt_escape_po( $data['msgctxt'] ) . "\"\n";
+		}
+		$content .= 'msgid "' . mmpt_escape_po( $data['msgid'] ) . "\"\n";
+		if ( ! empty( $data['msgid_plural'] ) ) {
+			$content .= 'msgid_plural "' . mmpt_escape_po( $data['msgid_plural'] ) . "\"\n";
+			for ( $pi = 0; $pi < $pot_nplurals; $pi++ ) {
+				$content .= 'msgstr[' . $pi . "] \"\"\n";
+			}
+			$content .= "\n";
 		} else {
 			$content .= "msgstr \"\"\n\n";
 		}
@@ -1052,7 +1254,7 @@ function my_generate_pot_file( $info ) {
  *
  * @since 1.0.0
  * @param array $info Plugin info from my_get_plugin_info().
- * @return int|true|WP_Error  2=updated, true=created, WP_Error on failure.
+ * @return int|true|WP_Error
  */
 function my_generate_po_file( $info ) {
 	$languages_dir = $info['path'] . '/languages';
@@ -1064,84 +1266,353 @@ function my_generate_po_file( $info ) {
 		return new WP_Error( 'pot_not_found', esc_html__( 'POT file not found. Please generate it first.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	$pot_entries = my_parse_po_file( $pot_file );
-	if ( is_wp_error( $pot_entries ) ) {
-		return $pot_entries;
-	}
-
-	// Determine nplurals from POT header.
 	$pot_content = my_read_file_contents( $pot_file );
 	if ( is_wp_error( $pot_content ) ) {
 		return $pot_content;
 	}
-	$nplurals = 2;
-	if ( preg_match( '/nplurals\s*=\s*(\d+);/', $pot_content, $m ) ) {
+	$pot_parsed = mmpt_robust_parse_po_file( $pot_content );
+	$pot_lines  = $pot_parsed['lines'];
+
+	$plural_forms_str = my_get_plural_forms( $locale );
+	$nplurals         = 2;
+	if ( preg_match( '/nplurals\s*=\s*(\d+);/', $plural_forms_str, $m ) ) {
 		$nplurals = (int) $m[1];
 	}
 
-	$is_update  = false;
-	$po_entries = array();
-
+	$existing_by_key = array();
+	$is_update       = false;
 	if ( my_file_exists( $po_file ) ) {
-		$existing_po = my_parse_po_file( $po_file );
-		if ( is_wp_error( $existing_po ) ) {
-			return $existing_po;
+		$existing_content = my_read_file_contents( $po_file );
+		if ( is_wp_error( $existing_content ) ) {
+			return $existing_content;
 		}
-
-		// Index existing translations.
-		$existing_by_key = array();
-		foreach ( $existing_po as $entry ) {
-			if ( ! isset( $entry['msgid'] ) ) {
+		$existing_parsed = mmpt_robust_parse_po_file( $existing_content );
+		foreach ( $existing_parsed['entries'] as $ex_entry ) {
+			if ( '' === $ex_entry['msgid'] ) {
 				continue;
 			}
-			$key = isset( $entry['msgid_plural'] )
-				? $entry['msgid'] . '::PLURAL::' . $entry['msgid_plural']
-				: $entry['msgid'];
-			$existing_by_key[ $key ] = $entry;
+			$ctx = $ex_entry['msgctxt'] ?? '';
+			$key = null !== $ex_entry['msgid_plural']
+				? $ctx . '::CTX::' . $ex_entry['msgid'] . '::PLURAL::' . $ex_entry['msgid_plural']
+				: $ctx . '::CTX::' . $ex_entry['msgid'];
+			$existing_by_key[ $key ] = $ex_entry['msgstr'];
 		}
-
-		// Merge: preserve existing translations, fill new strings with empty msgstr.
-		foreach ( $pot_entries as $pot_entry ) {
-			if ( ! isset( $pot_entry['msgid'] ) ) {
-				continue;
-			}
-			$msgid_plural          = $pot_entry['msgid_plural'] ?? null;
-			$pot_entry['msgid_plural'] = $msgid_plural;
-			$key                   = $msgid_plural
-				? $pot_entry['msgid'] . '::PLURAL::' . $msgid_plural
-				: $pot_entry['msgid'];
-
-			$pot_entry['msgstr'] = isset( $existing_by_key[ $key ]['msgstr'] )
-				? $existing_by_key[ $key ]['msgstr']
-				: ( $msgid_plural ? array_fill( 0, $nplurals, '' ) : '' );
-
-			$po_entries[] = $pot_entry;
-		}
-
 		$is_update = true;
-	} else {
-		foreach ( $pot_entries as $entry ) {
-			$entry['msgstr'] = isset( $entry['msgid_plural'] ) ? array_fill( 0, $nplurals, '' ) : '';
-			$po_entries[]    = $entry;
-		}
 	}
 
-	$save_result = my_save_po_file( $po_file, $po_entries, $pot_file, $info );
-	if ( is_wp_error( $save_result ) ) {
-		return $save_result;
+	if ( my_file_exists( $pot_file ) ) {
+		my_init_filesystem();
+		global $wp_filesystem;
+		$pot_mtime = $wp_filesystem->mtime( $pot_file );
+		$pot_ctime = ( false !== $pot_mtime )
+			? gmdate( 'Y-m-d H:i:s+0000', $pot_mtime )
+			: gmdate( 'Y-m-d H:i:s+0000' );
+	} else {
+		$pot_ctime = 'NOT FOUND';
+	}
+	$content = my_build_file_header( $info['name'], $info['version'], $plural_forms_str, $pot_ctime, $locale );
+
+	foreach ( $pot_parsed['entries'] as $entry ) {
+		if ( '' === $entry['msgid'] ) {
+			continue;
+		}
+
+		$ctx = $entry['msgctxt'] ?? '';
+		$key = null !== $entry['msgid_plural']
+			? $ctx . '::CTX::' . $entry['msgid'] . '::PLURAL::' . $entry['msgid_plural']
+			: $ctx . '::CTX::' . $entry['msgid'];
+
+		foreach ( $entry['msgctxt_lines'] as $li ) {
+			$content .= $pot_lines[ $li ] . "\n";
+		}
+		foreach ( $entry['msgid_lines'] as $li ) {
+			$content .= $pot_lines[ $li ] . "\n";
+		}
+		foreach ( $entry['msgid_plural_lines'] as $li ) {
+			$content .= $pot_lines[ $li ] . "\n";
+		}
+
+		if ( null !== $entry['msgid_plural'] ) {
+			$existing_msgstr = $existing_by_key[ $key ] ?? array();
+			for ( $j = 0; $j < $nplurals; $j++ ) {
+				$trans    = $existing_msgstr[ $j ] ?? '';
+				$content .= 'msgstr[' . $j . '] "' . $trans . "\"\n";
+			}
+		} else {
+			$existing_msgstr = $existing_by_key[ $key ] ?? array();
+			$trans    = $existing_msgstr[0] ?? '';
+			$content .= 'msgstr "' . $trans . "\"\n";
+		}
+
+		$content .= "\n";
+	}
+
+	my_delete_file( $po_file );
+	$write_result = my_write_file_contents( $po_file, $content );
+	if ( is_wp_error( $write_result ) ) {
+		return $write_result;
 	}
 
 	return $is_update ? 2 : true;
 }
 
+
+// ---------------------------------------------------------------------------
+// Map-based Robust PO parsing and saving
+// ---------------------------------------------------------------------------
+
 /**
- * Parses a PO file into an array of entry arrays.
+ * Unescapes a PO-format escaped string to plain text.
+ *
+ * @since 2.0.0
+ * @param  string $str PO-escaped string.
+ * @return string Plain text string.
+ */
+function mmpt_unescape_po( $str ) {
+	return preg_replace_callback(
+		'/\\\\(.)/',
+		static function ( $m ) {
+			switch ( $m[1] ) {
+				case 'n':
+					return "\n";
+				case 't':
+					return "\t";
+				default:
+					return $m[1];
+			}
+		},
+		$str
+	);
+}
+
+/**
+ * Escapes a plain text string for PO format.
+ *
+ * @since 2.0.0
+ * @param  string $str Plain text string.
+ * @return string PO-escaped string.
+ */
+function mmpt_escape_po( $str ) {
+	$str = str_replace( array( "\r\n", "\r" ), "\n", $str );
+
+	return preg_replace_callback(
+		'/(\\\\)|(")|(\n)|(\t)/',
+		static function ( $m ) {
+			if ( '' !== $m[1] ) {
+				return '\\\\';
+			}
+			if ( '' !== $m[2] ) {
+				return '\\"';
+			}
+			if ( '' !== $m[3] ) {
+				return '\\n';
+			}
+			return '\\t';
+		},
+		$str
+	);
+}
+
+/**
+ * Extracts the inner content of a double-quoted PO string on a given line.
+ *
+ * @since 2.0.0
+ * @param  string $line   The raw PO file line.
+ * @param  string $prefix Expected keyword prefix (e.g. 'msgid', 'msgctxt').
+ * @return string|false Raw inner string, or false on parse failure.
+ */
+function mmpt_parse_po_string_line( $line, $prefix ) {
+	$line = trim( $line );
+	if ( 0 !== strpos( $line, $prefix ) ) {
+		return false;
+	}
+	$str_part = substr( $line, strlen( $prefix ) );
+	$str_part = trim( $str_part );
+	if ( strlen( $str_part ) < 2 || '"' !== $str_part[0] || '"' !== $str_part[ strlen( $str_part ) - 1 ] ) {
+		return false;
+	}
+	$inner = substr( $str_part, 1, -1 );
+	$bs    = strlen( $inner ) - strlen( rtrim( $inner, '\\' ) );
+	if ( $bs % 2 !== 0 ) {
+		return false;
+	}
+	return $inner;
+}
+
+/**
+ * Extracts the inner content of a PO continuation line (a bare double-quoted string).
+ *
+ * @since 2.0.0
+ * @param  string $line The raw PO file line.
+ * @return string|false Raw inner string, or false on parse failure.
+ */
+function mmpt_parse_po_continuation_line( $line ) {
+	$line = trim( $line );
+	if ( strlen( $line ) < 2 || '"' !== $line[0] || '"' !== $line[ strlen( $line ) - 1 ] ) {
+		return false;
+	}
+	$inner = substr( $line, 1, -1 );
+	$bs    = strlen( $inner ) - strlen( rtrim( $inner, '\\' ) );
+	if ( $bs % 2 !== 0 ) {
+		return false;
+	}
+	return $inner;
+}
+
+/**
+ * Parses PO file content line-by-line and returns entries with line-index maps.
+ *
+ * @since 2.0.0
+ * @param  string $po_content Raw PO file content.
+ * @return array{lines: string[], entries: array<int, array>}
+ */
+function mmpt_robust_parse_po_file( $po_content ) {
+	$lines                = explode( "\n", $po_content );
+	$line_count           = count( $lines );
+	$entries              = array();
+	$current              = null;
+	$current_key          = '';
+	$current_msgstr_index = 0;
+
+	for ( $i = 0; $i < $line_count; $i++ ) {
+		$line    = rtrim( $lines[ $i ], "\r" );
+		$trimmed = trim( $line );
+
+		if ( '' === $trimmed || 0 === strpos( $trimmed, '#' ) ) {
+			continue;
+		}
+
+		if ( 0 === strpos( $trimmed, 'msgctxt' ) ) {
+			$val = mmpt_parse_po_string_line( $trimmed, 'msgctxt' );
+			if ( false !== $val ) {
+				if ( null !== $current ) {
+					$entries[] = $current;
+				}
+				$current     = array(
+					'msgctxt'            => $val,
+					'msgid'              => '',
+					'msgid_plural'       => null,
+					'msgstr'             => array(),
+					'msgctxt_lines'      => array( $i ),
+					'msgid_lines'        => array(),
+					'msgid_plural_lines' => array(),
+					'msgstr_lines'       => array(),
+				);
+				$current_key = 'msgctxt';
+			}
+			continue;
+		}
+
+		if ( 0 === strpos( $trimmed, 'msgid' ) && 0 !== strpos( $trimmed, 'msgid_plural' ) ) {
+			$val = mmpt_parse_po_string_line( $trimmed, 'msgid' );
+			if ( false !== $val ) {
+				if ( null === $current ) {
+					$current = array(
+						'msgctxt'            => null,
+						'msgid'              => $val,
+						'msgid_plural'       => null,
+						'msgstr'             => array(),
+						'msgctxt_lines'      => array(),
+						'msgid_lines'        => array( $i ),
+						'msgid_plural_lines' => array(),
+						'msgstr_lines'       => array(),
+					);
+				} elseif ( null !== $current['msgctxt'] && empty( $current['msgid_lines'] ) ) {
+					$current['msgid']         = $val;
+					$current['msgid_lines'][] = $i;
+				} else {
+					$entries[] = $current;
+					$current   = array(
+						'msgctxt'            => null,
+						'msgid'              => $val,
+						'msgid_plural'       => null,
+						'msgstr'             => array(),
+						'msgctxt_lines'      => array(),
+						'msgid_lines'        => array( $i ),
+						'msgid_plural_lines' => array(),
+						'msgstr_lines'       => array(),
+					);
+				}
+				$current_key = 'msgid';
+			}
+			continue;
+		}
+
+		if ( 0 === strpos( $trimmed, 'msgid_plural' ) ) {
+			$val = mmpt_parse_po_string_line( $trimmed, 'msgid_plural' );
+			if ( false !== $val && null !== $current ) {
+				$current['msgid_plural']            = $val;
+				$current['msgid_plural_lines'][]    = $i;
+				$current_key                        = 'msgid_plural';
+			}
+			continue;
+		}
+
+		if ( 0 === strpos( $trimmed, 'msgstr' ) ) {
+			if ( preg_match( '/^msgstr\[(\d+)\]\s*"((?:[^"\\\\]|\\\\.)*)"$/', $trimmed, $matches ) ) {
+				$idx = (int) $matches[1];
+				$val = $matches[2];
+				if ( null !== $current ) {
+					$current['msgstr'][ $idx ]       = $val;
+					$current['msgstr_lines'][ $idx ] = array( $i );
+					$current_key                     = 'msgstr_plural';
+					$current_msgstr_index            = $idx;
+				}
+			} else {
+				$val = mmpt_parse_po_string_line( $trimmed, 'msgstr' );
+				if ( false !== $val && null !== $current ) {
+					$current['msgstr'][0]       = $val;
+					$current['msgstr_lines'][0] = array( $i );
+					$current_key                = 'msgstr';
+					$current_msgstr_index       = 0;
+				}
+			}
+			continue;
+		}
+
+		if ( 0 === strpos( $trimmed, '"' ) ) {
+			$val = mmpt_parse_po_continuation_line( $trimmed );
+			if ( false !== $val && null !== $current ) {
+				if ( 'msgctxt' === $current_key ) {
+					$current['msgctxt']          .= $val;
+					$current['msgctxt_lines'][]   = $i;
+				} elseif ( 'msgid' === $current_key ) {
+					$current['msgid']         .= $val;
+					$current['msgid_lines'][]  = $i;
+				} elseif ( 'msgid_plural' === $current_key ) {
+					$current['msgid_plural']            .= $val;
+					$current['msgid_plural_lines'][]     = $i;
+				} elseif ( 'msgstr' === $current_key ) {
+					$current['msgstr'][0]        .= $val;
+					$current['msgstr_lines'][0][] = $i;
+				} elseif ( 'msgstr_plural' === $current_key ) {
+					$current['msgstr'][ $current_msgstr_index ]        .= $val;
+					$current['msgstr_lines'][ $current_msgstr_index ][] = $i;
+				}
+			}
+			continue;
+		}
+
+		$current_key = '';
+	}
+
+	if ( null !== $current ) {
+		$entries[] = $current;
+	}
+
+	return array(
+		'lines'   => $lines,
+		'entries' => $entries,
+	);
+}
+
+/**
+ * Parses a PO file into a structured array of unescaped translation entries.
  *
  * @since 1.0.0
- * @since 1.1.1 Added HTML entity decoding for msgid/msgstr.
- *
- * @param string $po_file Absolute path to the PO/POT file.
- * @return array|false|WP_Error  Array of entries, false if file not found, WP_Error on read failure.
+ * @param  string $po_file Absolute path to the PO file.
+ * @return array[]|false|WP_Error Array of entry arrays, false if file not found,
+ *                                or WP_Error on read failure.
  */
 function my_parse_po_file( $po_file ) {
 	if ( ! my_file_exists( $po_file ) ) {
@@ -1153,77 +1624,27 @@ function my_parse_po_file( $po_file ) {
 		return $content;
 	}
 
-	$lines   = preg_split( "/\r\n|\n|\r/", $content );
+	$parsed  = mmpt_robust_parse_po_file( $content );
 	$entries = array();
-	$entry   = array();
-	$state   = null;
-	$cur_key = null;
 
-	foreach ( $lines as $line ) {
-		$line = trim( $line );
+	foreach ( $parsed['entries'] as $entry ) {
+		$msgid        = mmpt_unescape_po( $entry['msgid'] );
+		$msgid_plural = null !== $entry['msgid_plural'] ? mmpt_unescape_po( $entry['msgid_plural'] ) : null;
+		$msgctxt      = null !== $entry['msgctxt'] ? mmpt_unescape_po( $entry['msgctxt'] ) : null;
 
-		if ( '' === $line ) {
-			if ( ! empty( $entry ) && isset( $entry['msgid'] ) ) {
-				$entries[] = $entry;
-			}
-			$entry   = array();
-			$state   = null;
-			$cur_key = null;
-			continue;
+		$msgstr_formatted = array();
+		foreach ( $entry['msgstr'] as $idx => $str ) {
+			$msgstr_formatted[ $idx ] = mmpt_unescape_po( $str );
 		}
 
-		if ( '#' === $line[0] ) {
-			continue;
-		}
+		$final_msgstr = null === $msgid_plural ? ( $msgstr_formatted[0] ?? '' ) : $msgstr_formatted;
 
-		if ( preg_match( '/^msgid\s+"(.*)"$/', $line, $m ) ) {
-			$entry['msgid'] = $m[1];
-			$state = $cur_key = 'msgid';
-			continue;
-		}
-		if ( preg_match( '/^msgid_plural\s+"(.*)"$/', $line, $m ) ) {
-			$entry['msgid_plural'] = $m[1];
-			$state = $cur_key = 'msgid_plural';
-			continue;
-		}
-		if ( preg_match( '/^msgstr\[(\d+)\]\s+"(.*)"$/', $line, $m ) ) {
-			$index = (int) $m[1];
-			if ( ! isset( $entry['msgstr'] ) || ! is_array( $entry['msgstr'] ) ) {
-				$entry['msgstr'] = array();
-			}
-			$entry['msgstr'][ $index ] = $m[2];
-			$state   = 'msgstr';
-			$cur_key = "msgstr_{$index}";
-			continue;
-		}
-		if ( preg_match( '/^msgstr\s+"(.*)"$/', $line, $m ) ) {
-			$entry['msgstr'] = $m[1];
-			$state = $cur_key = 'msgstr';
-			continue;
-		}
-		if ( preg_match( '/^msgctxt\s+"(.*)"$/', $line, $m ) ) {
-			$entry['msgctxt'] = $m[1];
-			$cur_key          = 'msgctxt';
-			continue;
-		}
-
-		// Continuation line (multi-line string).
-		if ( $cur_key && preg_match( '/^"(.*)"$/', $line, $m ) ) {
-			$chunk = $m[1];
-			if ( 'msgstr' === $state && is_array( $entry['msgstr'] ) ) {
-				$idx                        = (int) substr( $cur_key, strrpos( $cur_key, '_' ) + 1 );
-				$entry['msgstr'][ $idx ]   .= $chunk;
-			} elseif ( 'msgid_plural' === $state ) {
-				$entry['msgid_plural'] .= $chunk;
-			} else {
-				$entry[ $cur_key ] .= $chunk;
-			}
-		}
-	}
-
-	// Flush the last entry if the file does not end with a blank line.
-	if ( ! empty( $entry ) && isset( $entry['msgid'] ) ) {
-		$entries[] = $entry;
+		$entries[] = array(
+			'msgid'        => $msgid,
+			'msgid_plural' => $msgid_plural,
+			'msgctxt'      => $msgctxt,
+			'msgstr'       => $final_msgstr,
+		);
 	}
 
 	return $entries;
@@ -1233,52 +1654,153 @@ function my_parse_po_file( $po_file ) {
  * Serialises an array of PO entries to a PO file.
  *
  * @since 1.0.0
- * @param string           $po_file     Absolute path to the PO file.
- * @param array            $entries     Translation entries.
- * @param string           $pot_file    Absolute path to the POT file (for timestamp).
- * @param array|WP_Error   $plugin_info Result of my_get_plugin_info().
+ * @param  string $po_file           Absolute path to the PO file.
+ * @param  array  $entries           Array of entry arrays (msgid, msgstr, …).
+ * @param  string $pot_file          Absolute path to the POT file (for header timestamp).
+ * @param  array  $plugin_info       Plugin info array from my_get_plugin_info().
+ * @param  bool   $preserve_structure Whether to update in place instead of rebuilding.
  * @return bool|WP_Error
  */
-function my_save_po_file( $po_file, $entries, $pot_file, $plugin_info ) {
-	$locale       = get_locale();
-	$plural_forms = my_get_plural_forms( substr( $locale, 0, 2 ) );
+function my_save_po_file( $po_file, $entries, $pot_file, $plugin_info, $preserve_structure = false ) {
 
-	$plugin_name    = ( ! is_wp_error( $plugin_info ) && isset( $plugin_info['name'] ) ) ? $plugin_info['name'] : 'Unknown';
-	$plugin_version = ( ! is_wp_error( $plugin_info ) && isset( $plugin_info['version'] ) ) ? $plugin_info['version'] : '';
-	$pot_ctime      = ( ! is_wp_error( $plugin_info ) && file_exists( $pot_file ) )
-		? gmdate( 'Y-m-d H:i:s+0000', filemtime( $pot_file ) )
-		: 'NOT FOUND';
+	if ( ! $preserve_structure || ! my_file_exists( $po_file ) ) {
+		$locale       = get_locale();
+		$plural_forms = my_get_plural_forms( substr( $locale, 0, 2 ) );
 
-	$content = my_build_file_header( $plugin_name, $plugin_version, $plural_forms, $pot_ctime, $locale );
+		if ( my_file_exists( $pot_file ) ) {
+			my_init_filesystem();
+			global $wp_filesystem;
+			$pot_mtime = $wp_filesystem->mtime( $pot_file );
+			$pot_ctime = ( false !== $pot_mtime )
+				? gmdate( 'Y-m-d H:i:s+0000', $pot_mtime )
+				: gmdate( 'Y-m-d H:i:s+0000' );
+		} else {
+			$pot_ctime = 'NOT FOUND';
+		}
 
-	foreach ( $entries as $entry ) {
-		if ( ! isset( $entry['msgid'] ) || '' === $entry['msgid'] ) {
+		$content = my_build_file_header( $plugin_info['name'], $plugin_info['version'], $plural_forms, $pot_ctime, $locale );
+
+		foreach ( $entries as $entry ) {
+			if ( ! isset( $entry['msgid'] ) || '' === $entry['msgid'] ) {
+				continue;
+			}
+
+			if ( ! empty( $entry['msgctxt'] ) ) {
+				$content .= 'msgctxt "' . mmpt_escape_po( $entry['msgctxt'] ) . "\"\n";
+			}
+			$content .= 'msgid "' . mmpt_escape_po( $entry['msgid'] ) . "\"\n";
+
+			if ( isset( $entry['msgid_plural'] ) && is_string( $entry['msgid_plural'] ) ) {
+				$content .= 'msgid_plural "' . mmpt_escape_po( $entry['msgid_plural'] ) . "\"\n";
+				if ( isset( $entry['msgstr'] ) && is_array( $entry['msgstr'] ) ) {
+					foreach ( $entry['msgstr'] as $idx => $plural_str ) {
+						$content .= 'msgstr[' . $idx . '] "' . mmpt_escape_po( $plural_str ) . "\"\n";
+					}
+				} else {
+					$content .= "msgstr[0] \"\"\n";
+					$content .= "msgstr[1] \"\"\n";
+				}
+			} elseif ( isset( $entry['msgstr'] ) && is_string( $entry['msgstr'] ) ) {
+				$content .= 'msgstr "' . mmpt_escape_po( $entry['msgstr'] ) . "\"\n";
+			} else {
+				$content .= "msgstr \"\"\n";
+			}
+
+			$content .= "\n";
+		}
+
+		my_delete_file( $po_file );
+		return my_write_file_contents( $po_file, $content );
+	}
+
+	$content = my_read_file_contents( $po_file );
+	if ( is_wp_error( $content ) ) {
+		return $content;
+	}
+
+	$parsed       = mmpt_robust_parse_po_file( $content );
+	$lines        = $parsed['lines'];
+	$line_actions = array();
+
+	$update_map = array();
+	foreach ( $entries as $edited ) {
+		$ctx    = $edited['msgctxt'] ?? '';
+		$msgid  = $edited['msgid'];
+		$plural = $edited['msgid_plural'] ?? null;
+		$key    = null !== $plural
+			? $ctx . '::CTX::' . $msgid . '::PLURAL::' . $plural
+			: $ctx . '::CTX::' . $msgid;
+
+		$update_map[ $key ] = $edited;
+	}
+
+	foreach ( $parsed['entries'] as $entry ) {
+		if ( '' === $entry['msgid'] ) {
 			continue;
 		}
 
-		$content .= 'msgid "' . $entry['msgid'] . "\"\n";
+		$ctx   = null !== $entry['msgctxt'] ? mmpt_unescape_po( $entry['msgctxt'] ) : '';
+		$msgid = mmpt_unescape_po( $entry['msgid'] );
+		$key   = null !== $entry['msgid_plural']
+			? $ctx . '::CTX::' . $msgid . '::PLURAL::' . mmpt_unescape_po( $entry['msgid_plural'] )
+			: $ctx . '::CTX::' . $msgid;
 
-		if ( isset( $entry['msgid_plural'] ) && is_string( $entry['msgid_plural'] ) ) {
-			$content .= 'msgid_plural "' . $entry['msgid_plural'] . "\"\n";
-			if ( isset( $entry['msgstr'] ) && is_array( $entry['msgstr'] ) ) {
-				foreach ( $entry['msgstr'] as $idx => $plural_str ) {
-					$content .= 'msgstr[' . $idx . '] "' . $plural_str . "\"\n";
+		if ( isset( $update_map[ $key ] ) ) {
+			$edited_entry = $update_map[ $key ];
+
+			foreach ( $entry['msgstr_lines'] as $idx => $line_indices ) {
+				if ( empty( $line_indices ) ) {
+					continue;
 				}
-			} else {
-				$content .= "msgstr[0] \"\"\n";
-				$content .= "msgstr[1] \"\"\n";
-			}
-		} elseif ( isset( $entry['msgstr'] ) && is_string( $entry['msgstr'] ) ) {
-			$content .= 'msgstr "' . $entry['msgstr'] . "\"\n";
-		} else {
-			$content .= "msgstr \"\"\n";
-		}
 
-		$content .= "\n";
+				if ( is_array( $edited_entry['msgstr'] ) ) {
+					$new_trans = $edited_entry['msgstr'][ $idx ] ?? '';
+				} else {
+					$new_trans = ( 0 === $idx ) ? $edited_entry['msgstr'] : '';
+				}
+
+				$escaped_trans    = mmpt_escape_po( $new_trans );
+				$first_line_index = $line_indices[0];
+				$is_plural        = null !== $entry['msgid_plural'];
+
+				if ( $is_plural ) {
+					$line_actions[ $first_line_index ] = array(
+						'action' => 'replace',
+						'value'  => 'msgstr[' . $idx . '] "' . $escaped_trans . '"',
+					);
+				} else {
+					$line_actions[ $first_line_index ] = array(
+						'action' => 'replace',
+						'value'  => 'msgstr "' . $escaped_trans . '"',
+					);
+				}
+
+				$indices_count = count( $line_indices );
+				for ( $k = 1; $k < $indices_count; $k++ ) {
+					$line_actions[ $line_indices[ $k ] ] = array(
+						'action' => 'delete',
+					);
+				}
+			}
+		}
 	}
 
+	$new_lines  = array();
+	$line_count = count( $lines );
+	for ( $i = 0; $i < $line_count; $i++ ) {
+		if ( isset( $line_actions[ $i ] ) ) {
+			if ( 'replace' === $line_actions[ $i ]['action'] ) {
+				$new_lines[] = $line_actions[ $i ]['value'];
+			}
+		} else {
+			$new_lines[] = $lines[ $i ];
+		}
+	}
+
+	$new_po_content = implode( "\n", $new_lines );
+
 	my_delete_file( $po_file );
-	return my_write_file_contents( $po_file, $content );
+	return my_write_file_contents( $po_file, $new_po_content );
 }
 
 /**
@@ -1302,16 +1824,11 @@ function my_generate_mo_from_po( $po_file, $mo_file ) {
 		return new WP_Error( 'parse_error', esc_html__( 'Failed to parse PO file.', 'quick-translate-pot-po-mo' ) );
 	}
 
-	// Converts escaped sequences in a PO string to real characters.
 	$normalize = static function ( $s ) {
 		if ( null === $s ) {
 			return '';
 		}
-		return str_replace(
-			array( "\r\n", "\r", '\\n', '\\$', '\\"', "\\'" ),
-			array( "\n",   "\n", "\n",  '$',   '"',   "'"   ),
-			$s
-		);
+		return str_replace( array( "\r\n", "\r" ), "\n", $s );
 	};
 
 	$ids  = array();
@@ -1325,9 +1842,11 @@ function my_generate_mo_from_po( $po_file, $mo_file ) {
 		$msgid      = $normalize( $entry['msgid'] );
 		$has_plural = isset( $entry['msgid_plural'] ) && is_string( $entry['msgid_plural'] ) && '' !== $entry['msgid_plural'];
 
-		$ids[] = $has_plural ? $msgid . "\0" . $normalize( $entry['msgid_plural'] ) : $msgid;
+		$msgctxt    = ( isset( $entry['msgctxt'] ) && '' !== $entry['msgctxt'] ) ? $normalize( $entry['msgctxt'] ) : '';
+		$id_key     = '' !== $msgctxt ? $msgctxt . "\x04" . $msgid : $msgid;
 
-		// Header entry (empty msgid).
+		$ids[] = $has_plural ? $id_key . "\0" . $normalize( $entry['msgid_plural'] ) : $id_key;
+
 		if ( '' === $msgid ) {
 			$strs[] = isset( $entry['msgstr'] ) && is_string( $entry['msgstr'] ) ? $normalize( $entry['msgstr'] ) : '';
 			continue;
@@ -1363,12 +1882,12 @@ function my_generate_mo_from_po( $po_file, $mo_file ) {
 		$str_table .= $str . "\0";
 	}
 
-	$mo  = pack( 'V', 0x950412de );                    // Magic.
-	$mo .= pack( 'V', 0 );                             // Revision.
-	$mo .= pack( 'V', $id_count );                     // Number of strings.
-	$mo .= pack( 'V', 7 * 4 );                         // Original strings table offset.
-	$mo .= pack( 'V', 7 * 4 + $id_count * 8 );        // Translated strings table offset.
-	$mo .= pack( 'VV', 0, 0 );                         // Hash table size + offset (unused).
+	$mo  = pack( 'V', 0x950412de );
+	$mo .= pack( 'V', 0 );
+	$mo .= pack( 'V', $id_count );
+	$mo .= pack( 'V', 7 * 4 );
+	$mo .= pack( 'V', 7 * 4 + $id_count * 8 );
+	$mo .= pack( 'VV', 0, 0 );
 
 	foreach ( $id_offs as $i => $off ) {
 		$mo .= pack( 'V', strlen( $ids[ $i ] ) );
@@ -1392,8 +1911,9 @@ function my_generate_mo_from_po( $po_file, $mo_file ) {
 /**
  * Returns the Plural-Forms header value for a given two-letter language code.
  *
- * @param string $lang_code Two-letter language code (e.g. 'ja', 'en').
- * @return string
+ * @since 1.0.0
+ * @param  string $lang_code Two-letter language code (e.g. 'ja', 'en').
+ * @return string Plural-Forms string; falls back to English form if unknown.
  */
 function my_get_plural_forms( $lang_code ) {
 	static $map = array(

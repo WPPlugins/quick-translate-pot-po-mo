@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Quick Translate POT/PO/MO 2.2.0\n"
+"Project-Id-Version: Quick Translate POT/PO/MO 2.8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-04-07 03:41:40+0000\n"
-"PO-Revision-Date: 2026-04-07 03:42:43+0000\n"
+"POT-Creation-Date: 2026-06-24 10:54:15+0000\n"
+"PO-Revision-Date: 2026-06-24 10:54:26+0000\n"
 "Last-Translator: Kasuga\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -51,9 +51,6 @@ msgstr "翻訳APIを選択:"
 
 msgid "Google API Key:"
 msgstr "Google APIキー:"
-
-msgid "Save Key"
-msgstr "保存キー"
 
 msgid "DeepL API Key:"
 msgstr "DeepL APIキー:"
@@ -124,9 +121,6 @@ msgstr "POファイルが存在しないか、読み取り不可です。"
 msgid "PO file is not writable. Check file permissions."
 msgstr "POファイルは書き込み不可です。ファイルの権限を確認してください。"
 
-msgid "Failed to write to PO file."
-msgstr "POファイルへの書き込みに失敗しました。"
-
 msgid "%s string(s) translated and saved to PO file."
 msgstr "%s 文字列が翻訳され、PO ファイルに保存されました。"
 
@@ -171,6 +165,9 @@ msgstr "操作結果を取得できませんでした。"
 
 msgid "Failed to communicate with the server."
 msgstr "サーバーとの通信に失敗しました。"
+
+msgid "Save Key"
+msgstr "保存キー"
 
 msgid "Fetching untranslated strings and calling API..."
 msgstr "翻訳されていない文字列を取得して APIを呼び出しています..."
@@ -304,9 +301,6 @@ msgstr "POTファイルが見つかりません。先にPOTファイルを生成
 msgid "PO file not found. Please generate the PO file first."
 msgstr "POファイルが見つかりません。先にPOファイルを生成してください。"
 
-msgid "Are you sure you want to delete this translation entry? This will be permanently removed when you save."
-msgstr "この翻訳エントリを削除してもよろしいですか？保存すると完全に削除されます。"
-
 msgid "POT file not found."
 msgstr "POTファイルが見つかりません。"
 
@@ -325,7 +319,7 @@ msgstr "<strong><code>%s</code></strong> ロケールでのPOT、PO、MOファ�
 msgid "1. Generate POT file"
 msgstr "1. POTファイルの生成"
 
-msgid "Generates the latest POT file based on the selected plugin\'s source code."
+msgid "Generates the latest POT file based on the selected plugin's source code."
 msgstr "選択したプラグインから最新のPOTファイルを生成します。"
 
 msgid "Generate POT"
@@ -364,9 +358,6 @@ msgstr "MOを削除"
 msgid "Download MO"
 msgstr "MOをダウンロード"
 
-msgid "Save Changes and Generate MO"
-msgstr "変更を保存してMOを生成"
-
 msgid "Yes"
 msgstr "はい"
 
@@ -376,8 +367,17 @@ msgstr "いいえ"
 msgid "Failed to parse PO file."
 msgstr "POファイルの解析に失敗しました。"
 
-msgid "This plural form is not used by your current language settings (nplurals: %d)."
-msgstr "この複数形は現在の言語設定(nplurals: %d )では使用されません。"
+msgid "Save Changes and Generate MO"
+msgstr "変更を保存してMOを生成"
+
+msgid "Context:"
+msgstr "コンテキスト:"
+
+msgid "msgstr[%1$d] is not used by your language (nplurals=%2$d)."
+msgstr "msgstr[%1$d] はこの言語では使用されません（nplurals=%2$d）。"
+
+msgid "msgstr[%1$d] is required by your language (nplurals=%2$d) but not defined in the POT file (nplurals=2). Please enter the translation here."
+msgstr "この言語（nplurals=%2$d）では msgstr[%1$d] が必要ですが、POTファイル（nplurals=2）では定義されていません。ここに翻訳を入力してください。"
 
 msgid "WP_Filesystem could not be initialized. Please check your file permissions or credentials."
 msgstr "WP_Filesystem を初期化できませんでした。ファイルのパーミッションまたは認証情報を確認してください。"

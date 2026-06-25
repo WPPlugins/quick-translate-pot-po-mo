@@ -5,7 +5,7 @@ Tags: translation, po, i18n, editor, tool
 Requires at least: 5.0
 Requires PHP: 7.4
 Tested up to: 7.0
-Stable tag: 2.2.0
+Stable tag: 2.8.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,7 +37,7 @@ It allows you to instantly see the effects of your changes and complete the foll
 2. Select the target plugin from the **"Select a Plugin"** dropdown.
 3. Click the **"Generate POT"** button.
 4. If a POT file already exists, a confirmation pop-up will appear.
-➡ This will create a `[text-domain].pot` file in the plugin’s `languages` directory.
+➡ This will create a `[text-domain].pot` file in the plugin's `languages` directory.
 ---
 
 ### Step 2: Generating and Updating a PO File
@@ -128,11 +128,20 @@ However, once a change is saved, you will need to manually edit the file to corr
 The generated and edited files are saved in your plugin's languages folder, in the format [textdomain]-[locale].po and [textdomain]-[locale].mo.
 
 == Screenshots ==
-1. The plugin’s screen
-2. The plugin’s screen for editing PO files
+1. The plugin's screen
+2. The plugin's screen for editing PO files
 3. The Automatic Translation Tool Screen
 
 == Changelog ==
+
+= 2.8.0 =
+* Added a convenient top save button to the PO editor table for better user experience.
+* Improved PO escaping and unescaping logic to prevent syntax issues with quotes and special characters.
+* Upgraded the Auto Translation tool to use the new robust parser for accurate extraction of untranslated strings and plurals.
+* Overhauled the PO parser with a robust line-by-line parser to ensure multi-line strings, headers, and comments are perfectly preserved without corruption during save operations.
+* Enhanced the PO editor UI to visually display translation contexts and added clean disabled styling for unused plural form fields.
+* Added full support for translation contexts (`msgctxt`). The plugin now correctly extracts contexts from functions like `_x()`, `_ex()`, `_nx()`, `esc_html_x()`, and `esc_attr_x()`, preserves them in POT/PO files.
+
 = 2.2.0 =
 * Optimized internal logic by centralizing helper functions.
 * Fixed critical issues with HTML entity decoding and MO file generation.

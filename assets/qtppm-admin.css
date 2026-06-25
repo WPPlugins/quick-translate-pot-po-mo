@@ -66,3 +66,29 @@
 	color: #888;
 	cursor: help;
 }
+
+.mmpt-msgctxt-label {
+	font-size: 11px;
+	color: #666;
+	margin-bottom: 3px;
+}
+
+.mmpt-msgctxt-label code {
+	font-size: 11px;
+	background: #f0f0f0;
+	padding: 1px 4px;
+	border-radius: 2px;
+}
+
+/* msgstr側のスペーサー: JS で実測した高さを --ctx-label-h カスタムプロパティで受け取る */
+.mmpt-msgctxt-label--hidden {
+	color: transparent !important;
+	background: transparent !important;
+}
+
+.mmpt-msgctxt-label--hidden code {
+	color: transparent !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	border: none !important;
+}
