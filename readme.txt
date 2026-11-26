@@ -4,8 +4,8 @@ Donate link: https://www.paypal.me/kasuga16
 Tags: translation, po, i18n, editor, tool
 Requires at least: 5.0
 Requires PHP: 7.4
-Tested up to: 7.0
-Stable tag: 2.8.0
+Tested up to: 7.2
+Stable tag: 2.8.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -133,6 +133,9 @@ The generated and edited files are saved in your plugin's languages folder, in t
 3. The Automatic Translation Tool Screen
 
 == Changelog ==
+
+= 2.8.1 =
+* Fixed an issue where leading newlines in strings were hidden in the PO editor.
 
 = 2.8.0 =
 * Added a convenient top save button to the PO editor table for better user experience.

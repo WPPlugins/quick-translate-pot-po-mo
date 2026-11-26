@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Quick Translate POT/PO/MO
  * Description: Easily generate, edit, and apply a plugin's translation files.
- * Version: 2.8.0
+ * Version: 2.8.1
  * Author: Kasuga
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -543,10 +543,22 @@ function mmpt_load_po_callback() {
 							<div class="mmpt-msgctxt-label"><?php esc_html_e( 'Context:', 'quick-translate-pot-po-mo' ); ?> <code><?php echo esc_html( $e['msgctxt'] ); ?></code></div>
 							<input type="hidden" name="msgctxt[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( mmpt_escape_po( $e['msgctxt'] ) ); ?>">
 						<?php endif; ?>
-						<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $e['msgid'] ); ?></textarea>
+						<?php
+						$msgid_display = $e['msgid'];
+						if ( 0 === strpos( $msgid_display, "\n" ) || 0 === strpos( $msgid_display, "\r" ) ) {
+							$msgid_display = "\n" . $msgid_display;
+						}
+						?>
+						<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $msgid_display ); ?></textarea>
 						<input type="hidden" name="msgid[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( mmpt_escape_po( $e['msgid'] ) ); ?>">
 						<?php if ( $is_plural ) : ?>
-							<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $e['msgid_plural'] ); ?></textarea>
+							<?php
+							$msgid_plural_display = $e['msgid_plural'];
+							if ( 0 === strpos( $msgid_plural_display, "\n" ) || 0 === strpos( $msgid_plural_display, "\r" ) ) {
+								$msgid_plural_display = "\n" . $msgid_plural_display;
+							}
+							?>
+							<textarea rows="1" class="mmpt-textarea" readonly><?php echo esc_textarea( $msgid_plural_display ); ?></textarea>
 							<input type="hidden" name="msgid_plural[<?php echo esc_attr( $i ); ?>]" value="<?php echo esc_attr( mmpt_escape_po( $e['msgid_plural'] ) ); ?>">
 						<?php endif; ?>
 					</td>
@@ -585,15 +597,26 @@ function mmpt_load_po_callback() {
 								} else {
 									$title = '';
 								}
+
+								$msgstr_plural_display = $msgstr_plural;
+								if ( 0 === strpos( $msgstr_plural_display, "\n" ) || 0 === strpos( $msgstr_plural_display, "\r" ) ) {
+									$msgstr_plural_display = "\n" . $msgstr_plural_display;
+								}
 								?>
 									<textarea name="msgstr_<?php echo esc_attr( $i ); ?>_<?php echo esc_attr( $j ); ?>"
 									rows="1"
 									class="widefat mmpt-textarea<?php echo $class ? ' ' . esc_attr( $class ) : ''; ?>"
 									title="<?php echo esc_attr( $title ); ?>"
-									<?php if ( $is_unused ) : ?>readonly style="background-color: #f6f7f7; color: #a7aaad; cursor: not-allowed;"<?php endif; ?>><?php echo esc_textarea( $msgstr_plural ); ?></textarea>
+									<?php if ( $is_unused ) : ?>readonly style="background-color: #f6f7f7; color: #a7aaad; cursor: not-allowed;"<?php endif; ?>><?php echo esc_textarea( $msgstr_plural_display ); ?></textarea>
 							<?php endforeach; ?>
 						<?php else : ?>
-							<textarea name="msgstr_<?php echo esc_attr( $i ); ?>" rows="1" class="mmpt-textarea"><?php echo esc_textarea( is_string( $e['msgstr'] ?? null ) ? $e['msgstr'] : '' ); ?></textarea>
+							<?php
+							$msgstr_display = is_string( $e['msgstr'] ?? null ) ? $e['msgstr'] : '';
+							if ( 0 === strpos( $msgstr_display, "\n" ) || 0 === strpos( $msgstr_display, "\r" ) ) {
+								$msgstr_display = "\n" . $msgstr_display;
+							}
+							?>
+							<textarea name="msgstr_<?php echo esc_attr( $i ); ?>" rows="1" class="mmpt-textarea"><?php echo esc_textarea( $msgstr_display ); ?></textarea>
 						<?php endif; ?>
 					</td>
 				</tr>
