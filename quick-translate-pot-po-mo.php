@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Quick Translate POT/PO/MO
  * Description: Easily generate, edit, and apply a plugin's translation files.
- * Version: 2.8.1
+ * Version: 2.8.2
  * Author: Kasuga
  * License: GPLv2 or later
  * License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -1888,6 +1888,9 @@ function my_generate_mo_from_po( $po_file, $mo_file ) {
 			$strs[] = '' !== $raw ? $raw : $msgid;
 		}
 	}
+
+	// MO requires original strings in byte order; $strs is reordered alongside $ids.
+	array_multisort( $ids, SORT_ASC, SORT_STRING, $strs );
 
 	// Build MO binary.
 	$id_count = count( $ids );

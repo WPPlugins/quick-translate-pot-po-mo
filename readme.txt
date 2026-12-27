@@ -5,7 +5,7 @@ Tags: translation, po, i18n, editor, tool
 Requires at least: 5.0
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 2.8.1
+Stable tag: 2.8.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -133,6 +133,9 @@ The generated and edited files are saved in your plugin's languages folder, in t
 3. The Automatic Translation Tool Screen
 
 == Changelog ==
+
+= 2.8.2 =
+* Fixed sort original strings in byte order when generating MO files, as required by the GNU MO format.
 
 = 2.8.1 =
 * Fixed an issue where leading newlines in strings were hidden in the PO editor.
